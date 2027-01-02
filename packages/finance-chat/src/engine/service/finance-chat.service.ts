@@ -248,13 +248,22 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             ];
         };
 
-        const runAttempt = (request: FinanceChatRequestInterface, input: FinanceChatAskInterface) =>
+        const runAttempt = (
+            request: FinanceChatRequestInterface,
+            input: FinanceChatAskInterface,
+            rejectedScenario: Ref.Ref<FinanceChatToolEnum | null>
+        ) =>
             Stream.callback<FinanceChatEvent, FinanceChatError, Db>(output =>
                 Effect.gen(function* () {
                     const decodeFailures = yield* Ref.make(0);
                     const language = input.language ?? LanguageEnum.EN;
-                    const invalidScenario = yield* Ref.make(false);
                     const execute: FinanceToolExecutor = Effect.fnUntraced(function* (name: string, argumentsJson: string) {
+                        const requiredTool = yield* Ref.get(rejectedScenario);
+
+                        if (isDefined(requiredTool) && name !== requiredTool) {
+                            return yield* FinanceToolArgumentsError.make();
+                        }
+
                         const definition = definitionsByName.get(name);
                         const rejection = rejectArguments(decodeFailures, Option.fromNullishOr(definition?.name));
 
@@ -275,7 +284,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         const normalized = normalizeFinanceToolArguments(tool, raw.value);
 
                         if (!hasSupportedFinanceScenario(tool, normalized, input)) {
-                            yield* Ref.set(invalidScenario, true);
+                            yield* Ref.set(rejectedScenario, tool);
 
                             return yield* rejection;
                         }
@@ -306,7 +315,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         Effect.catchTag('FinanceToolArgumentsError', () => Effect.void)
                     );
 
-                    const clarify = yield* Ref.get(invalidScenario);
+                    const clarify = isDefined(yield* Ref.get(rejectedScenario));
 
                     yield* Queue.offer(
                         output,
@@ -472,8 +481,9 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
             const profile = yield* model.profile;
             const turns = yield* trimHistory(input.history, profile);
+            const rejectedScenario = yield* Ref.make<FinanceChatToolEnum | null>(null);
             const attempt = (attemptTurns: readonly FinanceChatTurnInterface[]) =>
-                runAttempt(buildRequest(input, profile, attemptTurns), input);
+                runAttempt(buildRequest(input, profile, attemptTurns), input, rejectedScenario);
 
             return attempt(turns).pipe(
                 Stream.catchTag('ChatContextExceededError', error =>
