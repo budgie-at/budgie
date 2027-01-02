@@ -1,0 +1,206 @@
+import { convertToMicroUnits } from '@budgie/contracts';
+import {
+    BUDGIE_LITE_FINANCE_CHAT_PROFILE,
+    FinanceChatEventEnum,
+    FinanceChatModel,
+    FinanceChatService,
+    FinanceChatToolEnum,
+    FinanceInsightKindEnum,
+    estimateFinanceChatTokens,
+    financeToolsetLayer
+} from '@budgie/finance-chat';
+import { TransferConsolidationService } from '@budgie/ledger';
+import { describe, expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Stream from 'effect/Stream';
+
+import { isDefined } from '@rnw-community/shared';
+
+import { FINANCE_NOW, earn, financeToolTestLayer, freezeDateClock, juneAt, seed, seedEuroHryvniaAccounts, spend } from '../../harness';
+import { seedRefundedExpense } from '../../harness/seed/seed-refund-fixture';
+
+const model = Layer.succeed(FinanceChatModel, {
+    profile: Effect.succeed(BUDGIE_LITE_FINANCE_CHAT_PROFILE),
+    countTokens: text => Effect.succeed(estimateFinanceChatTokens(text)),
+    respond: request => Stream.die(`Unexpected generation for ${request.question}`)
+});
+const serviceLayer = financeToolTestLayer(FinanceChatService.layer.pipe(Layer.provide([model, financeToolsetLayer])));
+const change = 'Why am I saving less this month?';
+const today = '2026-06-15';
+
+const ask = Effect.fnUntraced(function* (
+    question: string,
+    day: string,
+    history: Parameters<typeof FinanceChatService.Service.ask>[0]['history'] = []
+) {
+    const service = yield* FinanceChatService;
+    const events = yield* Stream.runCollect(service.ask({ question, today: day, baseCurrency: 'EUR', history }));
+    const answer = events.at(-1);
+
+    if (answer?.type !== FinanceChatEventEnum.ANSWER_DONE) {
+        return yield* Effect.die(`No answer for ${question}`);
+    }
+
+    return answer;
+});
+
+const seedPaydays = Effect.fnUntraced(function* () {
+    const { euroAccount } = yield* seedEuroHryvniaAccounts();
+    const category = yield* seed.category('Lunch');
+
+    for (const [month, day, amount] of [[2, 28, 200], [3, 29, 100], [3, 30, 50], [3, 31, 25], [4, 30, 60]]) {
+        yield* earn(euroAccount.id, amount, 'Salary', new Date(2026, month - 1, day, 12));
+    }
+
+    for (const [month, amount] of [[2, 50], [3, 125], [4, 125]]) {
+        yield* spend(euroAccount.id, amount, 'Cafe', new Date(2026, month - 1, 5, 12), { categoryId: category.id });
+    }
+});
+
+for (const [day, expectedNet, expectedChange, income] of [
+    [29, '-€25.00', '-€175.00', '-€100.00'],
+    [30, '+€25.00', '-€125.00', '-€50.00'],
+    [31, '+€50.00', '-€100.00', '-€25.00']
+] as const) {
+    describe(`Savings on March ${day} after a short February`, () => {
+        freezeDateClock(new Date(2026, 2, day, 12));
+
+        it.effect('includes pay through today and separates income and spending changes', () =>
+            Effect.gen(function* () {
+                yield* seedPaydays();
+                const date = `2026-03-${day}`;
+                const answer = yield* ask(change, date);
+
+                expect(answer.sources).toMatchObject([{
+                    tool: FinanceChatToolEnum.COMPARE_PERIODS,
+                    resolvedPeriod: `2026-03-01..${date} vs 2026-02-01..2026-02-28`,
+                    insightScope: { kind: FinanceInsightKindEnum.CHANGE, from: '2026-03-01', to: date, today: date }
+                }]);
+                expect(answer.text).toContain(`Savings decreased · ${expectedChange}`);
+                expect(answer.text).toContain(`March ${day}, 2026 · ${expectedNet}`);
+                expect(answer.text).toContain('February 28, 2026 · +€150.00');
+                expect(answer.text).toContain(`Income ${income} · Spending +€75.00`);
+                expect(answer.text).toContain('Lunch · +€75.00');
+                expect(answer.text).toContain('different numbers of days');
+            }).pipe(Effect.provide(serviceLayer))
+        );
+    });
+}
+
+describe('Savings on April 30', () => {
+    freezeDateClock(new Date(2026, 3, 30, 12));
+
+    it.effect('keeps both completed months including the final March salary', () =>
+        Effect.gen(function* () {
+            yield* seedPaydays();
+            const answer = yield* ask(change, '2026-04-30');
+
+            expect(answer.sources[0].resolvedPeriod).toBe('2026-04-01..2026-04-30 vs 2026-03-01..2026-03-31');
+            expect(answer.text).toContain('Savings decreased · -€115.00');
+            expect(answer.text).toContain('April 30, 2026 · -€65.00');
+            expect(answer.text).toContain('March 31, 2026 · +€50.00');
+            expect(answer.text).toContain('Income -€115.00 · Spending €0.00');
+        }).pipe(Effect.provide(serviceLayer))
+    );
+});
+
+describe('Savings evidence and follow-ups', () => {
+    freezeDateClock(FINANCE_NOW);
+
+    it.effect('rounds a half cent once, then starts the next cut from actuals and keeps gaps out of charts', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            const category = yield* seed.category('Lunch');
+            const question = 'What if I cut Lunch spending in half?';
+
+            yield* spend(euroAccount.id, 0.01, 'Cafe', juneAt(4), { categoryId: category.id });
+
+            const half = yield* ask(question, today);
+            const scope = half.sources[0]?.insightScope;
+
+            if (!isDefined(scope)) {
+                return yield* Effect.die('Expected verified cut dates');
+            }
+
+            expect(scope).toEqual({ kind: FinanceInsightKindEnum.CUT, today, from: '2026-06-01', to: today });
+            expect(half.text).toContain('Actual savings · -€0.01');
+            expect(half.text).toContain('Additional savings · +€0.01');
+            expect(half.text).toContain('Hypothetical savings · €0.00');
+
+            const expired = yield* ask('What if I cut Lunch spending by 20%?', today, [
+                { question, insightScope: { ...scope, today: '2026-06-14', to: '2026-06-14' } }
+            ]);
+
+            expect(expired.sources).toEqual([]);
+            expect(expired.text).not.toContain('€');
+
+            const history = [{ question, insightScope: scope }];
+            const smaller = yield* ask('What if I cut Lunch spending by 20%?', today, history);
+            const actuals = yield* ask('Show me the last six months.', today, history);
+
+            expect(smaller.text).toContain('Additional savings · €0.00');
+            expect(smaller.text).toContain('Hypothetical savings · -€0.01');
+            expect(actuals.text).toContain('May 2026 · No activity recorded');
+            expect(actuals.text).toContain('June 2026 (month to date) · -€0.01');
+            expect(actuals.sources[0].visual).toBeNull();
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
+    it.effect('counts a posted refund once and excludes a future refund from its original purchase', () =>
+        Effect.gen(function* () {
+            const { euro, euroAccount } = yield* seedEuroHryvniaAccounts();
+            const card = yield* seed.account({ externalId: 'mono-card', instrumentId: euro.id });
+            const consolidation = yield* TransferConsolidationService;
+
+            yield* earn(euroAccount.id, 100, 'Salary', new Date(2026, 4, 2, 12));
+            yield* earn(euroAccount.id, 100, 'Salary', juneAt(2));
+            yield* seedRefundedExpense({
+                accountId: card.id,
+                expenseAmount: convertToMicroUnits(80),
+                refundAmounts: [convertToMicroUnits(30), convertToMicroUnits(10)],
+                expenseOperatedAt: juneAt(13),
+                refundDelaySeconds: 2 * 86_400
+            });
+            expect(yield* consolidation.consolidate(null)).toMatchObject({ consolidated: 1 });
+
+            const answer = yield* ask('What stood out in my spending this month?', today);
+
+            expect(answer.sources[0].insightKind).toBe(FinanceInsightKindEnum.NOTABLE);
+            expect(answer.text).toContain('Savings decreased · -€50.00');
+            expect(answer.text).toContain('Income €0.00 · Spending +€50.00');
+            expect(answer.text).toContain('STARBUCKS #1234 · €50.00');
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
+    it.effect('returns no reusable evidence for a missing period or unconfirmed foreign valuation', () =>
+        Effect.gen(function* () {
+            const { euro, euroAccount, hryvniaAccount } = yield* seedEuroHryvniaAccounts();
+
+            yield* earn(euroAccount.id, 100, 'Salary', juneAt(2));
+
+            const missing = yield* ask(change, today);
+
+            expect(missing.text).toContain('No comparison possible');
+            expect(missing.sources).toEqual([]);
+
+            yield* seed.valuedIncome({
+                accountId: hryvniaAccount.id,
+                amount: convertToMicroUnits(2100),
+                title: 'Unconfirmed',
+                operatedAt: new Date(2026, 4, 2, 12),
+                baseInstrumentId: euro.id,
+                baseExchangeRate: null,
+                baseAmount: convertToMicroUnits(42)
+            });
+
+            for (const question of [change, 'Show my savings for the last six months.']) {
+                const answer = yield* ask(question, today);
+
+                expect(answer.text).toContain('Some amounts could not be valued');
+                expect(answer.text).not.toContain('€');
+                expect(answer.sources).toEqual([]);
+            }
+        }).pipe(Effect.provide(serviceLayer))
+    );
+});
