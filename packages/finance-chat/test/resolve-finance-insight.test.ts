@@ -36,8 +36,10 @@ describe('offline savings questions', () => {
     it.each([
         ['Why am I saving less this month?', LanguageEnum.EN],
         ['Чому я цього місяця відкладаю менше?', LanguageEnum.UK],
+        ['Чому я цього місяця більше відкладаю?', LanguageEnum.UK],
         ['Warum spare ich diesen Monat weniger?', LanguageEnum.DE],
         ['Pourquoi ai-je moins épargné ce mois-ci ?', LanguageEnum.FR],
+        ['Pourquoi est-ce que j’économise plus ce mois-ci ?', LanguageEnum.FR],
         ['¿Por qué ahorro menos este mes?', LanguageEnum.ES]
     ] as const)('compares this month with its predecessor for %s', (question, language) => {
         expect(lookup(question)).toEqual({
@@ -63,6 +65,8 @@ describe('offline savings questions', () => {
         'What stood out in my spending last month?',
         'Що було незвичного у моїх витратах цього місяця?',
         'Was war an meinen Ausgaben diesen Monat ungewöhnlich?',
+        'Was fällt an meinen Ausgaben im März auf?',
+        'Qu’est-ce qui est ressorti de mes dépenses le mois dernier ?',
         'Qu’est-ce qui ressort dans mes dépenses ce mois-ci ?',
         '¿Qué destacó en mis gastos este mes?'
     ])('requests the included purchase only for a notable expense question such as %s', question => {
@@ -74,8 +78,12 @@ describe('offline savings questions', () => {
         ['What if I cut Restaurants & Cafes by 1%?', 'Restaurants & Cafes', 1],
         ['What if I spent 100% less on restaurants?', 'restaurants', 100],
         ['Що, якщо я скорочу витрати на ресторани вдвічі?', 'ресторани', 50],
+        ['А що як я зменшу витрати на таксі на 15 %?', 'таксі', 15],
+        ['Що як скоротити витрати на одяг наполовину?', 'одяг', 50],
         ['Was wäre, wenn ich meine Ausgaben für Restaurants halbiere?', 'Restaurants', 50],
         ['Et si je réduisais mes dépenses de restaurants de moitié ?', 'restaurants', 50],
+        ['Et si je diminuais de moitié les dépenses pour Voyages ?', 'Voyages', 50],
+        ['Et si je réduisais mes dépenses pour la santé de 18 % ?', 'santé', 18],
         ['¿Y si reduzco mis gastos en restaurantes en un 20 %?', 'restaurantes', 20]
     ] as const)('reads just a date and a new category for %s', (question, filter, percent) => {
         expect(lookup(question, [change])).toMatchObject({
@@ -121,6 +129,30 @@ describe('offline savings questions', () => {
         'Show me hypothetical savings over the last six months'
     ])('clarifies ambiguous or unsupported requests without generation for %s', question => {
         expect(lookup(question, [change])).toBe(FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN]);
+    });
+
+    it.each([
+        ['What if I cut coffee next week by 15%?', LanguageEnum.EN],
+        ['Що як я скорочу витрати на таксі у вихідні на 25%?', LanguageEnum.UK],
+        ['А що як я зменшу витрати на одяг на третину?', LanguageEnum.UK],
+        ['Що як я скорочу витрати на каву до 12%?', LanguageEnum.UK],
+        ['Was wäre, wenn ich meine Ausgaben für Kaffee am Sonntag halbiere?', LanguageEnum.DE],
+        ['Was passiert, wenn ich meine Ausgaben für Reisen nächste Woche um 15% kürze?', LanguageEnum.DE],
+        ['Et si je réduisais mes dépenses pour les voyages demain de moitié ?', LanguageEnum.FR],
+        ['¿Y si reduzco mis gastos en viajes mañana un 15%?', LanguageEnum.ES]
+    ] as const)('clarifies qualifiers instead of including them in a category for %s', (question, language) => {
+        expect(lookup(question)).toBe(FINANCE_INSIGHT_CLARIFICATION[language]);
+    });
+
+    it.each([
+        ['Що як я скорочу витрати на таксі у квітні на 10%?', 'таксі'],
+        ['Was passiert, wenn ich im April meine Ausgaben für Kleidung um 10% senke?', 'Kleidung'],
+        ['Et si je réduisais mes dépenses pour Transport de 10 % en avril ?', 'Transport']
+    ] as const)('extracts the named month separately from the category for %s', (question, filter) => {
+        expect(lookup(question, [change])).toMatchObject({
+            parameters: { filter, period: april },
+            insight: { kind: FinanceInsightKindEnum.CUT, percent: 10 }
+        });
     });
 
     it.each([
