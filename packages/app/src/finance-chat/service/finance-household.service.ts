@@ -251,7 +251,6 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 db
                     .select({
                         id: CategoryEntityTable.id,
-                        parent: CategoryEntityTable.parentId,
                         titleEn: CategoryEntityTable.titleEn,
                         title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`,
                         searchable: sql<boolean>`${buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)}`.mapWith(Boolean)
@@ -287,8 +286,6 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 minimumFractionDigits: DEFAULT_DECIMAL_PLACES,
                 maximumFractionDigits: DEFAULT_DECIMAL_PLACES
             });
-            const minutes = 60;
-            const hours = 24;
 
             return {
                 currency: base.code,
@@ -297,7 +294,6 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 showCents: settings.showCents,
                 roundHalfEven: formatter.format(evenCentTie) === '1.12',
                 runwayCrypto: settings.isRunwayCryptoIncluded,
-                dayFraction: (clock.getHours() + clock.getMinutes() / minutes + clock.getSeconds() / minutes / minutes) / hours,
 
                 categories: categories.map(row => ({
                     key: category(row.id),
@@ -305,9 +301,6 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     titleEn: row.titleEn,
                     searchable: row.searchable
                 })),
-                parents: Object.fromEntries(
-                    categories.filter(row => isDefined(row.parent)).map(row => [category(row.id), category(row.parent)])
-                ),
                 tags: tags.map(tag => ({ key: `t${tag.id}`, name: tag.name, searchable: tag.searchable })),
                 accounts: accounts.map(account => ({
                     key: `a${account.id}`,
