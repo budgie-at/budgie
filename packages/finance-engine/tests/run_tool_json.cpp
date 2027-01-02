@@ -5,7 +5,6 @@
 #include <chrono>
 #include <iostream>
 
-
 int check_golden() {
     std::string line;
     size_t count = 0;
@@ -13,8 +12,8 @@ int check_golden() {
         const auto row = budgie::Json::parse(line);
         const auto &action = row.at("action");
         const auto actual = budgie::run_tool(budgie::household_from_json(row.at("household")),
-                                              budgie::request_context_from_json(row.at("context")),
-                                              action.at("tool").sval, action.at("arguments"));
+                                             budgie::request_context_from_json(row.at("context")),
+                                             action.at("tool").sval, action.at("arguments"));
         if (!actual.strict_equal(row.at("expected"))) {
             std::cerr << "Parity failed on row " << count + 1 << ": " << actual.dump() << '\n';
             return 1;
@@ -48,7 +47,7 @@ int main(int argc, char **argv) {
             {"name":"Excluded","type":"savings","balance_minor":500,"active":true,"owned":true,"in_net_worth":false}
         ],"budgets":[],"recurring":[],"transactions":[)";
     const std::string suffix = "]}}";
-    const auto measure = [](const std::string& request) {
+    const auto measure = [](const std::string &request) {
         const auto start = std::chrono::steady_clock::now();
         const auto response = budgie::run_tool_json(request);
         const auto elapsed = std::chrono::steady_clock::now() - start;
@@ -61,8 +60,8 @@ int main(int argc, char **argv) {
         assert(facts.at("resolvedPeriod").is_null());
         assert(facts.at("net_worth_minor").is_int());
         assert(facts.at("net_worth_minor").ival == 1689);
-        std::cout << request.size() << " bytes, "
-                  << std::chrono::duration<double, std::milli>(elapsed).count() << " ms\n";
+        std::cout << request.size() << " bytes, " << std::chrono::duration<double, std::milli>(elapsed).count()
+                  << " ms\n";
     };
 
     measure(prefix + suffix);
@@ -71,14 +70,24 @@ int main(int argc, char **argv) {
         if (index != 0) {
             large += ',';
         }
-        large += R"({"date":"2026-12-01","kind":"EXPENSE","account":"München","title":"Coffee","category":"Food","tags":[],"amount_minor":320,"refund_minor":0,"id":")";
+        large +=
+            R"({"date":"2026-12-01","kind":"EXPENSE","account":"München","title":"Coffee","category":"Food","tags":[],"amount_minor":320,"refund_minor":0,"id":")";
         large += std::to_string(index) + "\"}";
     }
     large += suffix;
     measure(large);
 
-    const auto rejection = [](const std::string& action) {
-        const auto request = R"({"household":{},"context":{"question":"Can I afford €10?","baseCurrency":"EUR","baseCurrencySymbol":"€","clock":"2026-12-17"},"action":)" + action + "}";
+    const auto direct = budgie::Json::parse(budgie::run_tool_json(
+        R"({"household":{},"context":{"direct":true,"question":"Other","baseCurrency":"EUR","clock":"2026-12-17"},"action":{"tool":"MONEY_CHECK","arguments":{"price":11}}})"));
+    assert(direct.at("price_minor").ival == 1100);
+    assert(direct.at("still_missing_minor").ival == 1100);
+    assert(direct.at("aggregation").sval == "PURCHASE");
+    assert(direct.at("rows").aval.empty());
+
+    const auto rejection = [](const std::string &action) {
+        const auto request =
+            R"({"household":{},"context":{"question":"Can I afford €10?","baseCurrency":"EUR","baseCurrencySymbol":"€","clock":"2026-12-17"},"action":)" +
+            action + "}";
         return budgie::Json::parse(budgie::run_tool_json(request)).at("rejection").sval;
     };
     assert(rejection(R"({"tool":"ACCOUNT_BALANCES","argumentsJson":"{"})") == "INVALID_ARGUMENTS");
@@ -86,11 +95,11 @@ int main(int argc, char **argv) {
     assert(rejection(R"({"tool":"MONEY_CHECK","arguments":{"price":11}})") == "UNSUPPORTED_SCENARIO");
     assert(rejection(R"({"tool":"SPENDING_TREND","arguments":{"filter":5}})") == "INVALID_ARGUMENTS");
 
-    for (const auto* invalid : {"{", "{}", R"({"tool":"ACCOUNT_BALANCES","arguments":[]})"}) {
+    for (const auto *invalid : {"{", "{}", R"({"tool":"ACCOUNT_BALANCES","arguments":[]})"}) {
         try {
             budgie::run_tool_json(invalid);
             return 1;
-        } catch (const std::exception&) {
+        } catch (const std::exception &) {
         }
     }
     return check_golden();

@@ -49,7 +49,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
         return a;
     };
     auto money = [&](Money amount, bool sign = false) {
-        Money cents = std::abs(amount) / cent;
+        Money cents = std::llround(double(std::abs(amount)) / cent);
         string integer = std::to_string(cents / 100);
         for (int i = int(integer.size()) - 3; i > 0; i -= 3)
             integer.insert(i, ",");
@@ -130,7 +130,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             return incomplete;
         if (selected <= 0)
             return notice(label(current) + "\n" + name + "\nNo net spending to reduce.");
-        Money reduction = std::llround(double(selected / cent) * percent / 100) * cent, net = data.savings(),
+        Money reduction = std::llround(double(selected) / cent * percent / 100) * cent, net = data.savings(),
               projected = net + reduction;
         string scenario = std::to_string(percent) + "% less spending on " + name + ", all else unchanged.";
         string text =
@@ -179,13 +179,13 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
     string length = unequal ? "\nThe periods cover different numbers of days." : "";
     text += length;
     Json scope = Json::object();
-    auto movers = spending(h, lines, now, tool, args, current, prior, scope);
+    auto movers = spending(h, lines, now, tool, args, current, prior, scope, true);
     if (!field(movers, "rows").aval.empty())
         text += "\n\nLargest spending changes by category";
     for (auto &item : field(movers, "rows").aval)
         text += "\n" + item.at("category").sval + " · " + money(item.at("change_minor").ival * cent, true);
     if (kind == "NOTABLE") {
-        auto purchase = find_transactions(h, lines, Json::object({{"largest", Json::boolean(true)}}), current);
+        auto purchase = find_transactions(h, lines, Json::object({{"largest", Json::boolean(true)}}), current, true);
         for (auto &item : field(purchase, "rows").aval) {
             auto d = Date::parse(item.at("date").sval);
             text += "\nLargest purchase after refunds (included in spending)\n" + month_name(d) + " " +

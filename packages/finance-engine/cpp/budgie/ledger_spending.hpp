@@ -175,6 +175,9 @@ inline vector<Group> groups(const vector<Line> &lines, Range range, const string
             sorted.push_back(pair.second);
     if (by == "MERCHANT")
         std::reverse(sorted.begin(), sorted.end());
+    else if (!lines.empty() && !lines.front().household->titles.empty())
+        std::stable_sort(sorted.begin(), sorted.end(),
+                         [](const Group &a, const Group &b) { return a.key.size() < b.key.size(); });
     auto descending = [](const Group &a, const Group &b) { return a.amount > b.amount; };
     std::stable_sort(sorted.begin(), sorted.end(), descending);
     if (by != "MERCHANT")
@@ -194,7 +197,8 @@ inline vector<Group> groups(const vector<Line> &lines, Range range, const string
     std::stable_sort(merged.begin(), merged.end(), descending);
     return merged;
 }
-inline Json find_transactions(const Household &h, const vector<Line> &lines, const Json &args, Range range) {
+inline Json find_transactions(const Household &h, const vector<Line> &lines, const Json &args, Range range,
+                              bool plan = false) {
     bool largest = field(args, "largest").bval;
     auto query = field(args, "query").sval;
     int limit = largest ? 1 : args.find("limit") ? int(args.at("limit").ival) : 5;
@@ -214,7 +218,7 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
                 continue;
             if (!line.valued)
                 return unvalued();
-        } else if (!icontains_utf8(t.title, query) && !icontains_utf8(t.comment, query))
+        } else if (t.fee || (!icontains_utf8(t.title, query) && !icontains_utf8(t.comment, query)))
             continue;
         if (hits.empty() || hits.back().tx != &t)
             hits.push_back({&t, line.account});
@@ -227,7 +231,8 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
     std::stable_sort(hits.begin(), hits.end(), [&](const Hit &a, const Hit &b) {
         if (largest && a.amount != b.amount)
             return a.amount > b.amount;
-        if (a.tx->time != b.tx->time) return a.tx->time > b.tx->time;
+        if (a.tx->time != b.tx->time)
+            return a.tx->time > b.tx->time;
         return a.tx->date > b.tx->date;
     });
     Json result = facts();
@@ -250,7 +255,7 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
         Json row = Json::object({{"date", Json::str(t.date)},
                                  {"type", Json::str(utf8_casefold(t.kind))},
                                  {"title", Json::str(name)},
-                                 {"amount_minor", display(h, hit.amount)}});
+                                 {"amount_minor", plan ? minor(hit.amount) : display(h, hit.amount)}});
         if (!largest && !hit.account->unit.empty()) {
             row.oval.erase("amount_minor");
             row["amount_micro"] = Json::integer(hit.amount);
@@ -290,7 +295,8 @@ inline Json trend(const Household &h, const vector<Line> &lines, Date now, Match
         string month = now.shift(m).iso().substr(0, 7);
         months.aval.push_back(Json::object(
             {{"month", Json::str(month)}, {"expense", Json::integer(expense)}, {"income", Json::integer(earned)}}));
-        result["rows"].aval.push_back(Json::object({{"month", Json::str(month)}, {"spent_minor", display(h, expense)}}));
+        result["rows"].aval.push_back(
+            Json::object({{"month", Json::str(month)}, {"spent_minor", display(h, expense)}}));
         if (m < 0) {
             if (peak_month.empty() || expense > peak) {
                 peak = expense;
@@ -325,7 +331,7 @@ inline Json trend(const Household &h, const vector<Line> &lines, Date now, Match
     return result;
 }
 inline Json spending(const Household &h, const vector<Line> &lines, Date now, const string &tool, const Json &args,
-                     Range range, Range previous, Json &scope) {
+                     Range range, Range previous, Json &scope, bool plan = false) {
     bool compare = tool == "COMPARE_PERIODS", summary = tool == "SPENDING_SUMMARY";
     string kind = field(args, "kind").sval == "INCOME" ? "INCOME" : "EXPENSE";
     string by = summary && args.find("groupBy") ? args.at("groupBy").sval : "CATEGORY";
@@ -405,7 +411,8 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
     }
     scope["by"] = Json::str(by);
     scope["source"] = Json::str(match.source);
-    if (!match.key.empty()) scope["key"] = Json::str(match.key);
+    if (!match.key.empty())
+        scope["key"] = Json::str(match.key);
     if (!match.name.empty()) {
         result["names"] = Json::array({Json::str(match.name)});
         scope["filter"] = Json::str(match.name);
@@ -450,7 +457,7 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
                 if (g.amount && result.at("rows").aval.size() < 4)
                     result["rows"].aval.push_back(
                         Json::object({{"category", Json::str(g.title.empty() ? localized(h, "CATEGORY") : g.title)},
-                                      {"change_minor", display(h, g.amount)}}));
+                                      {"change_minor", plan ? minor(g.amount) : display(h, g.amount)}}));
         }
         return result;
     }
@@ -465,7 +472,8 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         string title = trim(g.title);
         if (title.empty())
             title = localized(h, by);
-        result["rows"].aval.push_back(Json::object({{"name", Json::str(title)}, {"amount_minor", display(h, g.amount)}}));
+        result["rows"].aval.push_back(Json::object(
+            {{"name", Json::str(title)}, {"amount_minor", plan ? minor(g.amount) : display(h, g.amount)}}));
         visual["rows"].aval.push_back(visual_row(title, g.amount));
     }
     if (selected.size() > 1 || (by == "CATEGORY" && !selected.empty()))

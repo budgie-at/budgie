@@ -22,7 +22,8 @@ inline vector<Charge> charges(const Household &h, Date now, int last, vector<Gro
         double factor = r.cadence == "WEEK" ? 52. / 12 : r.cadence == "YEAR" ? 1. / 12 : 1;
         monthly.push_back({r.name, std::llround(amount * factor / r.interval), fx > 0});
         averaged |= r.cadence != "MONTH" || r.interval != 1;
-        if (h.forecast.is_array()) continue;
+        if (h.forecast.is_array())
+            continue;
         auto anchor = Date::parse(r.due);
         if (!anchor.year)
             continue;
@@ -98,7 +99,8 @@ struct Allocation {
         row["limit_minor"] = display(h, limit);
         row["spent_minor"] = display(h, spent);
         row["left_minor"] = display(h, free);
-        if (reserved > 0) row["reserved_minor"] = display(h, reserved);
+        if (reserved > 0)
+            row["reserved_minor"] = display(h, reserved);
         if (upcoming > 0)
             row["upcoming_minor"] = display(h, upcoming);
         if (status == "AHEAD")
@@ -119,28 +121,34 @@ inline void load_projection(const Household &h, const Json &input, Range range, 
     }
     auto apply = [&](const string &key, auto add) {
         add(overall);
-        if (limits.count(key)) add(limits.at(key));
+        if (limits.count(key))
+            add(limits.at(key));
     };
     for (const auto &key : input.at("missing").aval)
         apply(key.sval, [](Allocation &a) { a.valued = false; });
-    map<string,vector<int>> posted;
+    map<string, vector<int>> posted;
     for (const auto &entry : input.at("entries").aval) {
         const auto &key = entry.at("category").sval;
         const auto &source = entry.at("source").sval;
         auto amount = entry.at("amount").ival;
-        if (!source.empty()) posted[source].push_back(Date::parse(entry.at("day").sval).serial());
-        if (!limits.count(key)) other += amount;
+        if (!source.empty())
+            posted[source].push_back(Date::parse(entry.at("day").sval).serial());
+        if (!limits.count(key))
+            other += amount;
         apply(key, [&](Allocation &a) {
             a.spent += amount;
-            if (source.empty()) ++a.count;
-            else a.committed += amount;
+            if (source.empty())
+                ++a.count;
+            else
+                a.committed += amount;
         });
     }
     for (const auto &charge : input.at("charges").aval) {
         int date = Date::parse(charge.at("day").sval).serial();
         const auto &dates = posted[charge.at("source").sval];
-        if (date < now.serial() || date > range.last ||
-            std::any_of(dates.begin(), dates.end(), [&](int day) {return std::abs(day-date)*2 < charge.at("cadence").dval;}))
+        if (date < now.serial() || date > range.last || std::any_of(dates.begin(), dates.end(), [&](int day) {
+                return std::abs(day - date) * 2 < charge.at("cadence").dval;
+            }))
             continue;
         apply(charge.at("category").sval, [&](Allocation &a) {
             a.upcoming += charge.at("amount").ival;
@@ -148,7 +156,7 @@ inline void load_projection(const Household &h, const Json &input, Range range, 
         });
     }
     for (const auto &reservation : input.at("reservations").aval)
-        apply(reservation.at("category").sval, [&](Allocation &a) {a.reserved += reservation.at("amount").ival;});
+        apply(reservation.at("category").sval, [&](Allocation &a) { a.reserved += reservation.at("amount").ival; });
 }
 inline Json budget_status(const Household &h, const vector<Line> &lines, Date now, const Json &args) {
     string needle = utf8_casefold(field(args, "budget").sval);
@@ -159,7 +167,7 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
     for (const auto &b : h.budgets)
         if (!b.paused) {
             if (b.end.empty()) {
-                if (field(b.projection,"main").bval || (!main && !b.projection.is_object()))
+                if (field(b.projection, "main").bval || (!main && !b.projection.is_object()))
                     main = &b;
                 budgets.push_back(&b);
             } else if (b.start <= now.iso() && b.end >= now.iso())
@@ -202,36 +210,37 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
     Money other = 0;
     const auto &input = b->projection;
     if (input.is_object()) {
-        range = {Date::parse(input.at("from").sval).serial(),Date::parse(input.at("to").sval).serial()};
-        load_projection(h,input,range,now,overall,limits,other);
+        range = {Date::parse(input.at("from").sval).serial(), Date::parse(input.at("to").sval).serial()};
+        load_projection(h, input, range, now, overall, limits, other);
     } else {
-    for (const auto &l : lines) {
-        if (l.tx->kind != "EXPENSE" || !range.contains(l.day) || !l.account->owned || (event && !tagged(*l.tx, b->tag)))
-            continue;
-        auto add = [&](Allocation &a) {
-            a.spent += l.budget;
-            ++a.count;
-            a.valued &= rate(h, l.account->currency) > 0;
-        };
-        add(overall);
-        if (limits.count(l.category))
-            add(limits.at(l.category));
-        else
-            other += l.budget;
-    }
-    if (!event) {
-        vector<Group> monthly;
-        bool averaged = false;
-        for (auto &charge : charges(h, now, range.last, monthly, averaged)) {
+        for (const auto &l : lines) {
+            if (l.tx->kind != "EXPENSE" || !range.contains(l.day) || !l.account->owned ||
+                (event && !tagged(*l.tx, b->tag)))
+                continue;
             auto add = [&](Allocation &a) {
-                a.upcoming += charge.amount;
-                a.valued &= charge.valued;
+                a.spent += l.budget;
+                ++a.count;
+                a.valued &= rate(h, l.account->currency) > 0;
             };
             add(overall);
-            if (limits.count(charge.category))
-                add(limits.at(charge.category));
+            if (limits.count(l.category))
+                add(limits.at(l.category));
+            else
+                other += l.budget;
         }
-    }
+        if (!event) {
+            vector<Group> monthly;
+            bool averaged = false;
+            for (auto &charge : charges(h, now, range.last, monthly, averaged)) {
+                auto add = [&](Allocation &a) {
+                    a.upcoming += charge.amount;
+                    a.valued &= charge.valued;
+                };
+                add(overall);
+                if (limits.count(charge.category))
+                    add(limits.at(charge.category));
+            }
+        }
     }
     vector<const Allocation *> categories;
     for (auto &item : limits)
@@ -247,7 +256,8 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
         }
         if (matched.size() > 1)
             return ambiguous(result, matched);
-        selected = *std::find_if(categories.begin(), categories.end(), [&](const auto *a){ return a->name == matched.front(); });
+        selected = *std::find_if(categories.begin(), categories.end(),
+                                 [&](const auto *a) { return a->name == matched.front(); });
     }
     if (!selected->valued)
         return unvalued();
@@ -256,8 +266,10 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
     result["names"] = Json::array({Json::str(b->name)});
     selected->write(h, result, elapsed, left, true);
     auto visual = amounts(h);
-    if (input.is_object()) visual["symbol"] = input.at("symbol");
-    if (!input.is_object() || input.at("base").bval) visual["currencyCode"] = Json::str(h.currency);
+    if (input.is_object())
+        visual["symbol"] = input.at("symbol");
+    if (!input.is_object() || input.at("base").bval)
+        visual["currencyCode"] = Json::str(h.currency);
     auto show = [&](const Allocation &a) {
         visual["rows"].aval.push_back(visual_row(a.name, a.spent, Json::integer(a.limit)));
     };
@@ -269,7 +281,7 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
             result["rows"].aval.push_back(row);
             show(*c);
         }
-        auto otherLimit = field(input,"otherLimit").ival;
+        auto otherLimit = field(input, "otherLimit").ival;
         if ((!event && !categories.empty()) || otherLimit > 0)
             visual["other"] = visual_row(localized(h, "other"), other, Json::integer(otherLimit));
     } else

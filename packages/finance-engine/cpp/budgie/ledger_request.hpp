@@ -8,8 +8,8 @@ struct RequestContext {
     bool direct = false;
 };
 inline RequestContext request_context_from_json(const Json &j) {
-    return {j.at("question").sval, j.at("baseCurrency").sval, ledger::field(j, "baseCurrencySymbol").sval,
-            j.at("clock").sval, ledger::field(j, "insight"), ledger::field(j,"direct").bval};
+    return {j.at("question").sval, j.at("baseCurrency").sval,   ledger::field(j, "baseCurrencySymbol").sval,
+            j.at("clock").sval,    ledger::field(j, "insight"), ledger::field(j, "direct").bval};
 }
 namespace ledger {
 inline Json reject(const string &reason) {

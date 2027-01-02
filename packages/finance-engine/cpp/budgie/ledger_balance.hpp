@@ -126,7 +126,8 @@ inline Json history(Json result, const Household &h, const vector<Line> &lines, 
         s << std::fixed << std::setprecision(1) << std::max(n, 0.);
         return s.str();
     };
-    result["runway_scope"] = Json::str(h.runway_crypto ? "active owned bank, cash and crypto accounts" : "active owned bank and cash accounts");
+    result["runway_scope"] = Json::str(h.runway_crypto ? "active owned bank, cash and crypto accounts"
+                                                       : "active owned bank and cash accounts");
     result["monthly_income_minor"] = display(h, r.income);
     result["monthly_spending_minor"] = display(h, r.burn);
     result["monthly_left_over_minor"] = display(h, r.income - r.burn);
@@ -159,8 +160,8 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
     };
     vector<Row> rows;
     for (const auto &a : h.accounts) {
-        double fx = rate(h, a.currency);
-        Money value = std::llround((a.balance / double(cent)) * (fx ? fx : a.unit.empty() ? 1 : 0)) * cent;
+        double fx = a.balance_rate >= 0 ? a.balance_rate : rate(h, a.currency);
+        Money value = std::llround(a.balance * (fx ? fx : a.unit.empty() ? 1 : 0) / double(cent)) * cent;
         bool missing = !fx && a.balance;
         string group = liquid(a.type)                                  ? "in_bank_and_cash"
                        : a.type == "savings" || a.type == "deposit"    ? "in_savings"

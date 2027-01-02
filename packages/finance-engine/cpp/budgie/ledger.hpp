@@ -22,9 +22,11 @@ inline Json execute(const Household &h, const RequestContext *context, const str
     auto now = Date::parse(context ? context->clock.substr(0, 10) : h.as_of);
     if (!now.year)
         return reject("INVALID_PERIOD");
-    auto lines = entries(h);
     if (tool == "RECURRING_CHARGES")
         return recurring(h, now);
+    bool hasInsight = context && context->insight.is_object();
+    auto lines = tool == "ACCOUNT_BALANCES" || (tool == "MONEY_CHECK" && args.find("price")) ? vector<Line>{}
+                                                                                             : entries(h, hasInsight);
     if (tool == "BUDGET_STATUS") {
         if (args.find("budget") && !args.at("budget").is_string())
             return invalid;
@@ -54,7 +56,6 @@ inline Json execute(const Household &h, const RequestContext *context, const str
     Range current = trendTool ? month_range(now, -5, 6) : period(field(args, "period"), now, compare), previous;
     if (!current.first)
         return reject("INVALID_PERIOD");
-    bool hasInsight = context && context->insight.is_object();
     if (compare) {
         previous = period(field(args, "previousPeriod"), now, true);
         if (!previous.first)
