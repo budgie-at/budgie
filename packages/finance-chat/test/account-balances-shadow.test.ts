@@ -41,7 +41,7 @@ it.effect('observes malformed and normalized balance calls without waiting for t
         });
         const toolset = Layer.effect(
             FinanceToolset,
-            Effect.map(AccountBalancesTool, tool => [tool])
+            Effect.map(AccountBalancesTool, tool => [tool, { ...tool, name: FinanceChatToolEnum.BUDGET_STATUS }])
         ).pipe(
             Layer.provide(Layer.effect(AccountBalancesTool, AccountBalancesTool.make)),
             Layer.provide([
@@ -79,12 +79,21 @@ it.effect('observes malformed and normalized balance calls without waiting for t
             );
             expect(observations.find(call => call.result !== FinanceToolRejectionEnum.INVALID_ARGUMENTS)).toMatchObject({
                 input: { arguments: {} },
-                result: { balanceSnapshot: { netWorth: convertToMicroUnits(5) } },
+                direct: false,
+                clock: expect.any(Date),
+                result: { summary: [{key:'net_worth',value:String(convertToMicroUnits(5))}] },
                 question: input.question,
                 today: input.today,
                 insight: null,
                 baseCurrency: 'EUR',
                 baseCurrencySymbol: '€'
+            });
+            yield* Stream.runDrain(chat.ask({ ...input, question: 'Liege ich im Budget?' }));
+            expect(yield* Queue.take(captured)).toMatchObject({
+                direct: true,
+                language: LanguageEnum.DE,
+                tool: FinanceChatToolEnum.BUDGET_STATUS,
+                input: { arguments: {} }
             });
         }).pipe(Effect.provide([layer, TestDbLayer]));
     })
