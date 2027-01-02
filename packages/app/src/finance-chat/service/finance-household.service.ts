@@ -16,6 +16,7 @@ import {
     RecurringSeriesKindEnum,
     SettingsRepository,
     TagEntityTable,
+    TransactionConsolidationTypeEnum,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionEntryTypeEnum,
@@ -137,7 +138,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                                     )
                                 ),
                                 and(
-                                    transactionFilters.buildRefundAwareLedgerEntryCondition(),
+                                    eq(transaction.consolidationType, TransactionConsolidationTypeEnum.REFUND),
                                     isNotNull(entry.originalTransactionId),
                                     isNull(entry.deletedAt),
                                     eq(entry.type, TransactionEntryTypeEnum.DEBIT)
@@ -157,8 +158,12 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
 
             return [
                 ...groupBy(rows, row => (row.type === TransactionEntryTypeEnum.FEE ? `fee:${row.id}:${row.account}` : row.id)).values()
-            ].map(group => {
-                const [first] = group;
+            ].flatMap(group => {
+                const primary = group.filter(row => !isDefined(row.original));
+                const [first] = primary;
+                if (!isDefined(first)) {
+                    return [];
+                }
                 const linked = [
                     first.fromAccount,
                     first.toAccount,
@@ -178,7 +183,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     title: first.title,
                     comment: first.comment,
                     tags: tags.get(first.id)?.map(link => `t${link.tag}`) ?? [],
-                    splits: group.filter(row => !isDefined(row.original)).map(split),
+                    splits: primary.map(split),
                     refunds: group.filter(row => isDefined(row.original)).map(split)
                 };
             });
@@ -319,7 +324,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     })
                     .from(CategoryEntityTable)
                     .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(locale))
-                    .where(sql`NOT (${buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)})`)
+                    .where(sql`(${buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)}) IS NOT TRUE`)
             );
             const tags = yield* Db.query(db =>
                 db

@@ -323,6 +323,9 @@ const seedPortfolio = Effect.fnUntraced(function* (seed: number, clock: Date, ba
     }
     if (seed === 6) {
         const now = getUnixTime(clock);
+        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=5 WHERE id=62');
+        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=5 WHERE transaction_id=62 AND type='CREDIT'");
+        yield* Db.unsafeRead('UPDATE categories SET is_system_category=1,sync_id=NULL WHERE id=1003');
         yield* Db.unsafeRead(
             `INSERT INTO accounts(id,title,title_search,type,nature,instrument_id,include_in_net_worth,parent_id,deleted_at)
             VALUES(21,'Fund','fund','STOCKS','ASSET',?,0,NULL,NULL),(22,'Linked','linked','CASH','ASSET',?,1,1,NULL),
@@ -516,6 +519,8 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     if (seed === 1) {
         yield* Db.unsafeRead("UPDATE transactions SET title='  Twin A  ' WHERE id=57");
         yield* Db.unsafeRead("UPDATE transaction_entries SET amount=300000000 WHERE transaction_id=52 AND type='FEE'");
+    }
+    if (seed === 1 || seed === 4) {
         yield* Db.unsafeRead(
             "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(57,'FEE',2,100000000,1001)"
         );
@@ -563,6 +568,9 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
 
     yield* seedBudgets(base, clock, seed);
     yield* seedPortfolio(seed, clock, base);
+    if (seed % 2 === 0) {
+        yield* Db.unsafeRead('UPDATE transaction_entries SET id=100000-id WHERE transaction_id IN (10,11,51,52,57,61,62,63)');
+    }
     if (seed === 4) {
         yield* Db.unsafeRead("UPDATE transactions SET title=CASE id WHEN 57 THEN 'Coffee Central 東京' ELSE 'Coffee Central London' END WHERE id IN (57,58)");
     }
