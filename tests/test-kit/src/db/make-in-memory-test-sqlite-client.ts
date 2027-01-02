@@ -1,7 +1,7 @@
 import { copyFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { constants, DatabaseSync } from 'node:sqlite';
 
 import * as Effect from 'effect/Effect';
 import * as Semaphore from 'effect/Semaphore';
@@ -21,21 +21,11 @@ import type { SQLInputValue, StatementSync } from 'node:sqlite';
 
 const BUSY_TIMEOUT_MS = 5_000;
 const SINGLE_PERMIT = 1;
-const MATH_FUNCTIONS_MISSING_ON_DEVICE = [
-    'ceil',
-    'ceiling',
-    'exp',
-    'floor',
-    'ln',
-    'log',
-    'log10',
-    'log2',
-    'mod',
-    'pow',
-    'power',
-    'sqrt',
-    'trunc'
-] as const;
+const FUNCTIONS_MISSING_ON_DEVICE = new Set(
+    'acos acosh asin asinh atan atan2 atanh ceil ceiling cos cosh degrees exp floor ln log log10 log2 median mod percentile percentile_cont percentile_disc pi pow power radians sin sinh sqrt tan tanh trunc'.split(
+        ' '
+    )
+);
 const SIDECAR_SUFFIXES = ['', '-wal', '-shm', '-journal'] as const;
 
 let copySequence = 0;
@@ -46,11 +36,11 @@ const configureDatabase = (database: DatabaseSync): void => {
     database.exec('PRAGMA foreign_keys = ON');
     database.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
 
-    for (const name of MATH_FUNCTIONS_MISSING_ON_DEVICE) {
-        database.function(name, { varargs: true }, () => {
-            throw new Error(`no such function: ${name}`);
-        });
-    }
+    database.setAuthorizer((action, _argument, name) =>
+        action === constants.SQLITE_FUNCTION && isDefined(name) && FUNCTIONS_MISSING_ON_DEVICE.has(name.toLowerCase())
+            ? constants.SQLITE_DENY
+            : constants.SQLITE_OK
+    );
 };
 
 const openDatabaseHandle = (snapshot?: BaselineSnapshotInterface): DatabaseHandleInterface => {
