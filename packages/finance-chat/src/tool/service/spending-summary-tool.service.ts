@@ -238,23 +238,28 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             const category = yield* nameResolverService.resolveCategory(name, context.language);
-            const ambiguous = insight.notice(text(
-                'I couldn’t identify one expense category. Repeat the question with the exact category name.',
-                'Не вдалося визначити одну категорію витрат. Повторіть запитання з точною назвою категорії.',
-                'Keine eindeutige Ausgabenkategorie gefunden. Wiederhole die Frage mit dem genauen Kategorienamen.',
-                'Impossible d’identifier une seule catégorie de dépenses. Reformulez la question avec le nom exact de la catégorie.',
-                'No pude identificar una única categoría de gastos. Repite la pregunta con el nombre exacto de la categoría.'
-            ));
 
             if (!isDefined(category)) {
-                return ambiguous;
+                return insight.notice(text(
+                    'I couldn’t identify one expense category. Repeat the question with the exact category name.',
+                    'Не вдалося визначити одну категорію витрат. Повторіть запитання з точною назвою категорії.',
+                    'Keine eindeutige Ausgabenkategorie gefunden. Wiederhole die Frage mit dem genauen Kategorienamen.',
+                    'Impossible d’identifier une seule catégorie de dépenses. Reformulez la question avec le nom exact de la catégorie.',
+                    'No pude identificar una única categoría de gastos. Repite la pregunta con el nombre exacto de la categoría.'
+                ));
             }
 
             const filters = { ...DEFAULT_TRANSACTION_FILTER, date, asOf };
             const merchants = yield* spendingQuery.byMerchant(SpendingKindEnum.EXPENSE, filters, context.instrumentId);
 
             if (merchants.some(merchant => isNotEmptyString(merchant.title) && category.names.includes(merchant.title.trim().toLowerCase()))) {
-                return ambiguous;
+                return insight.notice(text(
+                    'That name matches both a merchant and an expense category. I can’t calculate this cut.',
+                    'Ця назва відповідає і продавцю, і категорії витрат. Не можу розрахувати таке скорочення витрат.',
+                    'Der Name passt sowohl zu einem Händler als auch zu einer Ausgabenkategorie. Ich kann diese Kürzung nicht berechnen.',
+                    'Ce nom correspond à la fois à un commerçant et à une catégorie de dépenses. Je ne peux pas calculer cette réduction.',
+                    'Ese nombre corresponde tanto a un comercio como a una categoría de gastos. No puedo calcular este recorte.'
+                ));
             }
 
             const actual = yield* spendingQuery.checkedTotals(filters, context.instrumentId);

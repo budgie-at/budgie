@@ -25,6 +25,14 @@ const categoryClarification = {
     [LanguageEnum.ES]: /nombre exacto de la categoría/iu
 } satisfies Record<LanguageEnum, RegExp>;
 
+const merchantCollision = {
+    [LanguageEnum.EN]: /both a merchant and an expense category\. I can’t calculate this cut\.$/u,
+    [LanguageEnum.UK]: /і продавцю, і категорії витрат\. Не можу розрахувати таке скорочення витрат\.$/u,
+    [LanguageEnum.DE]: /Händler als auch zu einer Ausgabenkategorie\. Ich kann diese Kürzung nicht berechnen\.$/u,
+    [LanguageEnum.FR]: /commerçant et à une catégorie de dépenses\. Je ne peux pas calculer cette réduction\.$/u,
+    [LanguageEnum.ES]: /comercio como a una categoría de gastos\. No puedo calcular este recorte\.$/u
+} satisfies Record<LanguageEnum, RegExp>;
+
 const expectedCopy = {
     [LanguageEnum.EN]: {
         savedMore: /You saved .* more\. Income was unchanged and spending fell by/u,
@@ -186,10 +194,17 @@ export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, te
             break;
         }
         case 'identity':
-        case 'clarify':
+        case 'clarify': {
+            const collision = item.intent === 'identity' && item.merchantCollision;
+            const clarification = item.intent === 'identity' ? categoryClarification : localizedClarification;
+
             deepStrictEqual(sources, []);
-            ok((item.intent === 'identity' ? categoryClarification : localizedClarification)[language].test(text), text);
+            ok((collision ? merchantCollision : clarification)[language].test(text), text);
+            if (collision) {
+                ok(!categoryClarification[language].test(text), text);
+            }
             verifyAmounts(text, []);
             break;
+        }
     }
 };

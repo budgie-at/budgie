@@ -105,13 +105,26 @@ describe('Category spending cut', () => {
             for (const ambiguous of [
                 cut(30_000, 50, ['Restaurants', 'Restaurants & Cafes']),
                 cut(30_000, 50, ['Restaurant rewards']),
-                cut(30_000, 50, ['Restaurants', 'Restaurants']),
-                cut(30_000, 50, ['Restaurants'], 'Restaurant')
+                cut(30_000, 50, ['Restaurants', 'Restaurants'])
             ]) {
                 const result = yield* ambiguous;
 
                 expect(result.insightText).toContain('exact category name');
                 expect(result.insightScope).toBeUndefined();
+            }
+        })
+    );
+
+    it.effect('explains merchant collisions without asking for the same name again', () =>
+        Effect.gen(function* () {
+            for (const title of ['Restaurant', 'Restaurants']) {
+                const result = yield* cut(30_000, 50, [title], 'Restaurant');
+
+                expect(result.insightText).toBe('That name matches both a merchant and an expense category. I can’t calculate this cut.');
+                expect(result.insightScope).toBeUndefined();
+                expect(result.visual).toBeNull();
+                expect(result.resolvedNames).toEqual([]);
+                expect(result.periods).toEqual([]);
             }
         })
     );

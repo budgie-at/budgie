@@ -119,7 +119,8 @@ export const makeReplayCases = (language: LanguageEnum) => {
         ...[...prompts.unsupported, prompts.cut('Restaurants', 0), prompts.cut('Transport', 101)].map(question => ({
             intent: 'clarify', question
         } as const)),
-        ...['Starbucks', 'Rent'].map(name => ({ intent: 'identity', question: prompts.cut(name, 30) } as const)),
+        { intent: 'identity', question: prompts.cut('Starbucks', 30), merchantCollision: false } as const,
+        { intent: 'identity', question: prompts.cut('Rent', 30), merchantCollision: true } as const,
         ...prompts.handoff.map(question => ({ intent: 'handoff', question } as const))
     ];
 
