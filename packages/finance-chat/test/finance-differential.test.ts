@@ -373,12 +373,19 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     const household = yield* households.snapshot(clock, null).pipe(Effect.map(Option.fromNullOr), Effect.map(Option.getOrThrow));
     expect(yield* Db.totalChanges).toBe(before);
     if (seed === 1) {
+        const plan = household.budgets.find(item => item.projection.main);
+        expect(plan?.projection.limits.find(item => item.category === 'c302')?.amount).toBe(convertToMicroUnits(-10));
         expect(household.accounts.find(account => account.name === 'Loan')?.convertedOutstanding).toBeCloseTo(281142371.1);
         const refresh = yield* RecurringRefreshService;
         yield* Effect.all([refresh.refresh(clock), households.snapshot(clock, null)], { concurrency: 'unbounded' });
     }
     if (seed !== 0) {
         expect({ seed, detected: household.recurring.some(item => item.name === 'STREAMBOX') }).toEqual({ seed, detected: true });
+    }
+    if (seed === 143 || seed === 3) {
+        const plan = household.budgets.find(item => item.projection.main);
+        expect(plan?.projection.limits).toEqual([]);
+        expect(plan?.projection.otherLimit).toBe(convertToMicroUnits(seed === 143 ? 30 : -50));
     }
     if (seed === 143) {
         expect(household.currency).toBe('VND');
@@ -499,6 +506,10 @@ it.effect(
                 );
             }
             const cases = batches.flat();
+            for (const seed of [1, 3, 143]) {
+                const budget = cases.find(item => item.seed === seed && item.request.action.tool === 'BUDGET_STATUS');
+                expect({ seed, facts: budget?.expected }).toMatchObject({ seed, facts: { visual: expect.anything() } });
+            }
             const successes = cases.filter(item => !('rejection' in item.expected));
             expect(new Set(successes.map(item => item.request.action.tool)).size).toBe(Object.values(FinanceChatToolEnum).length);
             expect(

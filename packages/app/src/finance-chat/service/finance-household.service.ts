@@ -179,6 +179,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                             hasIncomeRates,
                             missing: unvaluedCategoryIds.map(category),
                             overallLimit: input.overallLimit,
+                            hasOtherLimit: isPositiveNumber(plan.otherLimit),
                             otherLimit: input.otherLimit,
                             limits: input.categoryLimits.map(limit => ({
                                 category: category(limit.categoryId),

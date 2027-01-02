@@ -133,6 +133,41 @@ const seedBudgets = Effect.fnUntraced(function* (base: number, clock: Date, seed
         VALUES('bill','EXPENSE',7,7123456,'ACTIVE','CONFIRMED','Bill',?,'MANUAL','WEEK',1,?,?,1002)`,
         [getUnixTime(clock), getUnixTime(addDays(clock, 2)), base]
     );
+    if (seed === 143 || seed === 3) {
+        yield* Db.unsafeRead('DELETE FROM budget_category_limits WHERE budget_id=1');
+        if (seed === 143) {
+            yield* Db.unsafeRead('UPDATE budgets SET other_limit=0 WHERE id=1');
+        } else {
+            yield* Db.unsafeRead(
+                "UPDATE budget_period_snapshots SET other_spent=250000000,other_rollover_mode='SURPLUS_AND_DEFICIT' WHERE budget_id=1"
+            );
+        }
+    }
+    if (seed === 1) {
+        yield* Db.unsafeRead(`INSERT INTO categories(id,title,title_search,icon) VALUES
+            (301,'Books','books','Home'),(302,'Garden','garden','Home'),(303,'Bikes','bikes','Home'),
+            (304,'Gifts','gifts','Home'),(305,'Games','games','Home')`);
+        yield* Db.unsafeRead(`INSERT INTO budget_category_limits(budget_id,category_id,limit_amount) VALUES
+            (1,301,10000000),(1,302,10000000),(1,303,100000000),(1,304,100000000),(1,305,100000000),(1,1005,10000000)`);
+        yield* Db.unsafeRead(`INSERT INTO budget_period_category_snapshots(snapshot_id,category_id,limit_amount,spent,rollover_mode)
+            SELECT id,302,10000000,30000000,'SURPLUS_AND_DEFICIT' FROM budget_period_snapshots WHERE budget_id=1`);
+        yield* Db.unsafeRead("UPDATE recurring_series SET category_id=305 WHERE merchant_key='bill'");
+        yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=302 WHERE transaction_id=58');
+        for (const id of [303, 304, 305]) {
+            const count = id === 303 ? 1 : 5;
+            for (let index = 0; index < count; index += 1) {
+                const transaction = id * 10 + index;
+                yield* Db.unsafeRead(
+                    "INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) VALUES(?,'EXPENSE','Kiosk',?,1,1)",
+                    [transaction, getUnixTime(clock)]
+                );
+                yield* Db.unsafeRead(
+                    "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(?,'CREDIT',1,?,?)",
+                    [transaction, convertToMicroUnits(80) / count, id]
+                );
+            }
+        }
+    }
     if (seed === 1 || seed === 5) {
         yield* Db.unsafeRead(
             `INSERT INTO recurring_series(merchant_key,kind,period_days,amount,status,user_state,title,last_seen_at,source,cadence_unit,cadence_interval,anchor_date,instrument_id,category_id)
