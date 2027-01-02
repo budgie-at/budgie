@@ -3,8 +3,7 @@
 
 namespace budgie {
 namespace ledger {
-inline Json bridge_scope(const Household &h, const RequestContext &context, const string &tool, const Json &scope,
-                         const Json &facts) {
+inline Json bridge_scope(const RequestContext &context, const string &tool, const Json &scope, const Json &facts) {
     Json result = Json::object();
     const auto &periods = facts.at("periods").aval;
     string label;
@@ -14,12 +13,6 @@ inline Json bridge_scope(const Household &h, const RequestContext &context, cons
         label += range.aval[0].sval + ".." + range.aval[1].sval;
     }
     result["resolvedPeriod"] = label.empty() ? Json{} : Json::str(label);
-    if (tool == "ACCOUNT_BALANCES") {
-        result["accounts"] = Json::array();
-        for (const auto &account : h.accounts)
-            if (account.owned && account.in_net_worth)
-                result["accounts"].aval.push_back(Json::str(account.key));
-    }
     if (periods.empty())
         return result;
     const auto &range = periods[0].aval;
@@ -84,26 +77,10 @@ inline std::string run_tool_json(std::string_view input) {
     if (facts.find("rejection"))
         return facts.dump();
 
-    auto resolved = ledger::bridge_scope(household, context, tool.sval, scope, facts);
+    auto resolved = ledger::bridge_scope(context, tool.sval, scope, facts);
     facts.oval.insert(resolved.oval.begin(), resolved.oval.end());
     facts["currency"] = Json::str(household.currency);
     facts["asOf"] = Json::str(household.as_of);
-    auto aggregation = tool.sval;
-    if (aggregation == "ACCOUNT_BALANCES")
-        aggregation = "NET_WORTH";
-    else if (aggregation == "SPENDING_SUMMARY") {
-        aggregation = scope.at("by").sval;
-        if (facts.find("error")) {
-            const auto requested = ledger::normalize(tool.sval, arguments);
-            aggregation = requested.find("groupBy") ? requested.at("groupBy").sval : "CATEGORY";
-        }
-    } else if (aggregation == "SPENDING_TREND")
-        aggregation = "MONTH";
-    else if (aggregation == "FIND_TRANSACTIONS")
-        aggregation = scope.at("largest").bval ? "LARGEST" : "SEARCH";
-    else if (aggregation == "MONEY_CHECK")
-        aggregation = scope.find("price") ? "PURCHASE" : "RUNWAY";
-    facts["aggregation"] = Json::str(aggregation);
     return facts.dump();
 }
 }

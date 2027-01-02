@@ -1,4 +1,5 @@
 #pragma once
+#include "budgie/utf8.hpp"
 
 #include <cerrno>
 #include <cmath>
@@ -256,23 +257,6 @@ private:
             return v;
         }
 
-        static void append_utf8(std::string& out, uint32_t cp) {
-            if (cp < 0x80u) out.push_back(static_cast<char>(cp));
-            else if (cp < 0x800u) {
-                out.push_back(static_cast<char>(0xc0u | (cp >> 6)));
-                out.push_back(static_cast<char>(0x80u | (cp & 0x3fu)));
-            } else if (cp < 0x10000u) {
-                out.push_back(static_cast<char>(0xe0u | (cp >> 12)));
-                out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3fu)));
-                out.push_back(static_cast<char>(0x80u | (cp & 0x3fu)));
-            } else {
-                out.push_back(static_cast<char>(0xf0u | (cp >> 18)));
-                out.push_back(static_cast<char>(0x80u | ((cp >> 12) & 0x3fu)));
-                out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3fu)));
-                out.push_back(static_cast<char>(0x80u | (cp & 0x3fu)));
-            }
-        }
-
         std::string parse_string() {
             if (s[pos] != '"') throw std::runtime_error("json: expected '\"'");
             ++pos;
@@ -305,7 +289,7 @@ private:
                         } else if (cp >= 0xdc00u && cp <= 0xdfffu) {
                             throw std::runtime_error("json: lone low surrogate");
                         }
-                        append_utf8(out, cp);
+                        utf8_append(out, cp);
                         break;
                     }
                     default: throw std::runtime_error("json: invalid escape");

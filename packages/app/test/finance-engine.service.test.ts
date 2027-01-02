@@ -62,10 +62,8 @@ const call: FinanceToolObservationInterface = {
 };
 const facts = {
     tool: call.tool,
-    aggregation: 'NET_WORTH',
     currency: 'EUR',
     asOf: call.today,
-    accounts: [],
     resolvedPeriod: null,
     names: [],
     periods: [],
@@ -88,6 +86,14 @@ describe('finance engine shadow', () => {
             expect(compareFinanceFacts(projected, { ...facts, 'private title': 1 }, household)).toEqual(['unexpected']);
             const rejected = prepareFinanceComparison({ ...call, result: FinanceToolRejectionEnum.INVALID_ARGUMENTS }, household);
             expect(rejected.expected).toEqual({ tool: call.tool, rejection: 'INVALID_ARGUMENTS', error: 'INVALID_ARGUMENTS' });
+        })
+    );
+
+    it.effect('parses a currency symbol literally', () =>
+        Effect.sync(() => {
+            const result = {...call,result:{summary:[{key:'total',value:'د.إ1,000.00'}],rows:[],resolvedPeriod:null,periods:[],resolvedNames:[],note:null,visual:null}};
+            expect(prepareFinanceComparison(result,{...household,symbol:'د.إ'}).expected['total_minor']).toBe(100000);
+            expect(prepareFinanceComparison(result,{...household,symbol:'دXإ'}).expected['total_minor']).toBeUndefined();
         })
     );
 

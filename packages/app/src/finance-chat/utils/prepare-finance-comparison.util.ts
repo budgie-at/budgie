@@ -2,7 +2,6 @@ import { convertToMicroUnits } from '@budgie/contracts';
 import {
     FinanceChatToolEnum,
     FinanceChatVisualKindEnum,
-    FinanceGroupByEnum,
     FinancePeriodSchema,
     FinanceToolRejectionEnum
 } from '@budgie/finance-chat';
@@ -25,15 +24,17 @@ const errors = new Set([
 const textFields = new Set(['name', 'title', 'category', 'candidate', 'grew']);
 const day = (date: Date | null) => (isDefined(date) ? format(date, 'yyyy-MM-dd') : null);
 
-const field = (key: string, value: string, cents: boolean): Record<string, string | number> => {
+const field = (key: string, value: string, cents: boolean, symbols: readonly string[]): Record<string, string | number> => {
     if (textFields.has(key)) {
         return { [key]: value };
     }
-    const price = /^(-?)[^\d.,\s]+([\d,]+)(\.\d\d)?(?: (less|more) than previous)?$/u.exec(value);
-    if (isDefined(price) && (!cents || isDefined(price.at(3)))) {
-        const amount = Number(price[2].replaceAll(',', '') + (price.at(3)?.slice(1) ?? '00'));
+    const unsigned = value.startsWith('-') ? value.slice(1) : value;
+    const symbol = symbols.find(candidate => unsigned.startsWith(candidate));
+    const price = isDefined(symbol) ? /^([\d,]+)(\.\d\d)?(?: (less|more) than previous)?$/u.exec(unsigned.slice(symbol.length)) : null;
+    if (isDefined(price) && (!cents || isDefined(price.at(2)))) {
+        const amount = Number(price[1].replaceAll(',', '') + (price.at(2)?.slice(1) ?? '00'));
 
-        return { [`${key}_minor`]: price[1] === '-' || price[4] === 'less' ? -amount : amount };
+        return { [`${key}_minor`]: value.startsWith('-') || price[3] === 'less' ? -amount : amount };
     }
     const quantity = /^(-?[\d,]+(?:\.\d{1,6})?) (\S+)$/u.exec(value);
     if (isDefined(quantity) && (key === 'balance' || key === 'amount')) {
@@ -43,21 +44,19 @@ const field = (key: string, value: string, cents: boolean): Record<string, strin
     return key === 'change' && value === 'same as previous' ? { change_minor: 0 } : { [key]: value };
 };
 
-const fields = (list: FinanceToolResultInterface['summary'], cents: boolean) => {
+const fields = (list: FinanceToolResultInterface['summary'], cents: boolean, symbols: readonly string[]) => {
     const facts: Record<string, string | number> = {};
 
     for (const { key, value } of list) {
-        Object.assign(facts, field(key, value, cents));
+        Object.assign(facts, field(key, value, cents, symbols));
     }
 
     return facts;
 };
 
-const toolNames = new Map<string, FinanceChatToolEnum>(Object.values(FinanceChatToolEnum).map(tool => [tool, tool]));
-
 const invalidArguments = (observation: FinanceToolObservationInterface) => {
     const input = 'arguments' in observation.input ? observation.input.arguments : null;
-    const tool = toolNames.get(observation.tool);
+    const tool = observation.tool;
     const valid = Schema.is(FinancePeriodSchema);
     const periods = tool === FinanceChatToolEnum.COMPARE_PERIODS ? ['period', 'previousPeriod'] : ['period'];
     const hasPeriod =
@@ -68,42 +67,6 @@ const invalidArguments = (observation: FinanceToolObservationInterface) => {
     return hasPeriod && isRecord(input) && periods.some(key => !valid(input[key]))
         ? 'INVALID_PERIOD'
         : FinanceToolRejectionEnum.INVALID_ARGUMENTS;
-};
-
-const spendingGroup = (input: unknown, result: FinanceToolResultInterface) => {
-    const requested = isRecord(input) ? input['groupBy'] : null;
-    const resolved = result.summary.find(item => item.key === 'group_by')?.value;
-
-    if (
-        requested === FinanceGroupByEnum.MERCHANT &&
-        isRecord(input) &&
-        isString(input['filter']) &&
-        !isDefined(resolved) &&
-        result.summary.some(item => item.key === 'total')
-    ) {
-        return FinanceGroupByEnum.CATEGORY;
-    }
-
-    return result.spendingScope?.groupBy ?? resolved ?? requested ?? FinanceGroupByEnum.CATEGORY;
-};
-
-const aggregation = (observation: FinanceToolObservationInterface, result: FinanceToolResultInterface) => {
-    const input = 'arguments' in observation.input ? observation.input.arguments : null;
-    const tool = toolNames.get(observation.tool);
-    if (tool === FinanceChatToolEnum.FIND_TRANSACTIONS) {
-        return isRecord(input) && input['largest'] === true ? 'LARGEST' : 'SEARCH';
-    }
-    if (tool === FinanceChatToolEnum.MONEY_CHECK) {
-        return isRecord(input) && isDefined(input['price']) ? 'PURCHASE' : 'RUNWAY';
-    }
-    if (tool === FinanceChatToolEnum.SPENDING_SUMMARY) {
-        return spendingGroup(input, result);
-    }
-    if (tool === FinanceChatToolEnum.ACCOUNT_BALANCES) {
-        return 'NET_WORTH';
-    }
-
-    return tool === FinanceChatToolEnum.SPENDING_TREND ? 'MONTH' : observation.tool;
 };
 
 const scope = (result: FinanceToolResultInterface) => {
@@ -139,8 +102,9 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
     const { visual, note, budgetPace, insightText, topCategoryShare } = result;
     const cents =
         household.showCents ||
-        toolNames.get(tool) === FinanceChatToolEnum.SAVINGS_PLAN ||
+        tool === FinanceChatToolEnum.SAVINGS_PLAN ||
         result.summary.some(item => item.key === 'price');
+    const symbols = [household.symbol, ...household.accounts.map(account => account.symbol), ...household.budgets.map(budget => budget.projection.symbol)].sort((first, second) => second.length - first.length);
     const chart =
         visual?.kind === FinanceChatVisualKindEnum.AMOUNTS
             ? {
@@ -153,12 +117,8 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
         tool,
         currency: household.currency,
         asOf: day(clock),
-        aggregation: aggregation(observation, result),
-        ...(toolNames.get(tool) === FinanceChatToolEnum.ACCOUNT_BALANCES && {
-            accounts: household.accounts.filter(account => account.owned && account.in_net_worth).map(account => account.key)
-        }),
-        ...fields(result.summary, cents),
-        rows: result.rows.map(row => fields(row, cents)),
+        ...fields(result.summary, cents, symbols),
+        rows: result.rows.map(row => fields(row, cents, symbols)),
         ...scope(result),
         names: result.resolvedNames,
         resolvedPeriod: result.resolvedPeriod,
@@ -204,7 +164,7 @@ export const prepareFinanceComparison = (observation: FinanceToolObservationInte
                 direct
             },
             household:
-                toolNames.get(tool) === FinanceChatToolEnum.MONEY_CHECK &&
+                tool === FinanceChatToolEnum.MONEY_CHECK &&
                 !('arguments' in input && isRecord(input.arguments) && isDefined(input.arguments['price']))
                     ? { ...household, runwayCalendar: runwayCalendar(clock) }
                     : household

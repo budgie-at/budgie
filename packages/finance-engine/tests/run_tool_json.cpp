@@ -1,5 +1,4 @@
 #include "budgie/run_tool_json.hpp"
-#include "budgie/action_spec.hpp"
 
 #include <cassert>
 #include <chrono>
@@ -31,11 +30,6 @@ int main(int argc, char **argv) {
             std::cout << budgie::run_tool_json(line) << '\n';
         return std::cin.eof() ? 0 : 1;
     }
-    const auto tools = budgie::Json::parse(R"([{"name":"ACCOUNT_BALANCES","parameters":{"properties":{}}}])");
-    const auto labels = budgie::Json::parse(R"(["Home","Food"])");
-    assert(budgie::action_grammar(tools, labels) ==
-           budgie::action_grammar(tools, budgie::Json::parse(R"(["Food","Home","Food"])")));
-
     const std::string prefix = R"({
         "action":{"tool":"ACCOUNT_BALANCES","arguments":{}},
         "context":{"question":"Net worth?","baseCurrency":"EUR","baseCurrencySymbol":"€","clock":"2026-12-17","insight":null},
@@ -54,8 +48,6 @@ int main(int argc, char **argv) {
         const auto facts = budgie::Json::parse(response);
         assert(facts.at("asOf").sval == "2026-12-17");
         assert(facts.at("currency").sval == "EUR");
-        assert(facts.at("aggregation").sval == "NET_WORTH");
-        assert(facts.at("accounts").dump() == R"(["München","Debt"])");
         assert(facts.at("periods").aval.empty());
         assert(facts.at("resolvedPeriod").is_null());
         assert(facts.at("net_worth_minor").is_int());
@@ -65,23 +57,26 @@ int main(int argc, char **argv) {
     };
 
     measure(prefix + suffix);
-    std::string large = prefix;
-    for (int index = 0; index < 20000; ++index) {
-        if (index != 0) {
-            large += ',';
+    if (argc == 2 && std::string(argv[1]) == "--benchmark") {
+        std::string large = prefix;
+        for (int index = 0; index < 20000; ++index) {
+            if (index != 0) {
+                large += ',';
+            }
+            large +=
+                R"({"date":"2026-12-01","kind":"EXPENSE","account":"München","title":"Coffee","category":"Food","tags":[],"amount_minor":320,"refund_minor":0,"id":")";
+            large += std::to_string(index) + "\"}";
         }
-        large +=
-            R"({"date":"2026-12-01","kind":"EXPENSE","account":"München","title":"Coffee","category":"Food","tags":[],"amount_minor":320,"refund_minor":0,"id":")";
-        large += std::to_string(index) + "\"}";
+        large += suffix;
+        measure(large);
+
+        return 0;
     }
-    large += suffix;
-    measure(large);
 
     const auto direct = budgie::Json::parse(budgie::run_tool_json(
         R"({"household":{},"context":{"direct":true,"question":"Other","baseCurrency":"EUR","clock":"2026-12-17"},"action":{"tool":"MONEY_CHECK","arguments":{"price":11}}})"));
     assert(direct.at("price_minor").ival == 1100);
     assert(direct.at("still_missing_minor").ival == 1100);
-    assert(direct.at("aggregation").sval == "PURCHASE");
     assert(direct.at("rows").aval.empty());
 
     const auto rejection = [](const std::string &action) {

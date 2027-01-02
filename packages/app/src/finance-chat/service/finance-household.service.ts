@@ -243,6 +243,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     .select({
                         id: CategoryEntityTable.id,
                         parent: CategoryEntityTable.parentId,
+                        titleEn: CategoryEntityTable.titleEn,
                         title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`,
                         searchable:
                             sql<boolean>`(${eq(CategoryEntityTable.syncZone, PERSONAL_SYNC_ZONE)} AND NOT ${CategoryEntityTable.isSystemCategory})`.mapWith(
@@ -292,7 +293,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 runwayCrypto: settings.isRunwayCryptoIncluded,
                 dayFraction: (clock.getHours() + clock.getMinutes() / minutes + clock.getSeconds() / minutes / minutes) / hours,
 
-                categories: categories.map(row => ({ key: category(row.id), name: row.title, searchable: row.searchable })),
+                categories: categories.map(row => ({ key: category(row.id), name: row.title, titleEn: row.titleEn, searchable: row.searchable })),
                 parents: Object.fromEntries(
                     categories.filter(row => isDefined(row.parent)).map(row => [category(row.id), category(row.parent)])
                 ),
@@ -302,6 +303,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     name: account.title,
                     type: account.type,
                     currency: account.instrument.code,
+                    symbol: account.instrument.symbol,
                     ...(account.instrument.id !== base.id && {
                         balanceRate: ratesById.get(account.instrument.id)?.rate ?? null,
                         ledgerRate: ratesById.get(account.instrument.id)?.ledger ?? null
