@@ -13,6 +13,7 @@ import * as Config from 'effect/Config';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 import * as TestClock from 'effect/testing/TestClock';
 
@@ -209,9 +210,20 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     yield* TestClock.setTime(clock.getTime());
     const [sqlite] = yield* Db.unsafeRead<{ readonly day: string }>("SELECT date('now','localtime') AS day");
     expect(sqlite.day).toBe(today);
-    yield* seedFinanceHousehold(seed, clock, random);
     const households = yield* FinanceHouseholdService;
-    const household = yield* households.snapshot(clock, null);
+    if (seed === 0) {
+        const before = yield* Db.totalChanges;
+        expect(yield* households.snapshot(clock, null)).toBeNull();
+        expect(yield* Db.totalChanges).toBe(before);
+    }
+    yield* seedFinanceHousehold(seed, clock, random);
+    const before = yield* Db.totalChanges;
+    const household = yield* households.snapshot(clock, null).pipe(Effect.map(Option.fromNullable), Effect.map(Option.getOrThrow));
+    expect(yield* Db.totalChanges).toBe(before);
+    if (seed === 1) {
+        const refresh = yield* RecurringRefreshService;
+        yield* Effect.all([refresh.refresh(clock), households.snapshot(clock, null)], { concurrency: 'unbounded' });
+    }
     if (seed !== 0) {
         expect({ seed, detected: household.recurring.some(item => item.name === 'STREAMBOX') }).toEqual({ seed, detected: true });
     }
@@ -266,13 +278,15 @@ const measure = Effect.fnUntraced(function* (binary: string) {
     const clock = new Date(2026, 2, 19, 21);
     const households = yield* FinanceHouseholdService;
 
+    const refresh = yield* RecurringRefreshService;
+    yield* refresh.detect(clock);
     yield* Db.unsafeRead("INSERT INTO accounts(id,title,title_search,type,nature,instrument_id) VALUES(1,'Bank','bank','BANK','ASSET',1)");
     yield* Db.unsafeRead(`WITH RECURSIVE ids(id) AS (SELECT 1 UNION ALL SELECT id+1 FROM ids WHERE id<20000)
         INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) SELECT id,'EXPENSE','Market',1773500000-id,1,1 FROM ids`);
     yield* Db.unsafeRead(
         "INSERT INTO transaction_entries(type,account_id,transaction_id,amount) SELECT 'CREDIT',1,id,3425000 FROM transactions"
     );
-    const [elapsed, household] = yield* Effect.timed(households.snapshot(clock, null));
+    const [elapsed, household] = yield* Effect.timed(households.snapshot(clock, null).pipe(Effect.map(Option.fromNullable), Effect.map(Option.getOrThrow)));
     expect(household.transactions).toHaveLength(20000);
     const [engineTime, response] = yield* Effect.timed(
         Effect.sync(() =>
@@ -315,7 +329,7 @@ it.effect(
             );
             expect(yield* exit).toBe(0);
             if (benchmark === 1) {
-                yield* measure(binary).pipe(Effect.provide([TestDbLayer, FinanceHouseholdService.layer]), TestClock.withLive);
+                yield* measure(binary).pipe(Effect.provide([TestDbLayer, FinanceHouseholdService.layer, RecurringRefreshService.layer]), TestClock.withLive);
             }
             const cases = batches.flat();
             const successes = cases.filter(item => !('rejection' in item.expected));

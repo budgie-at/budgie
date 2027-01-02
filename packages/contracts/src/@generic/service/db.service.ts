@@ -43,6 +43,17 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
         );
     }
 
+    static readTransaction<A, E>(effect: Effect.Effect<A, E, Db>): Effect.Effect<A, E | DbError, Db> {
+        return Db.use(db => {
+            const reader = Db.pickReplica(db.$replicas);
+            const read = Effect.provideService(effect, Db, withReplicas(reader, [reader]));
+
+            return reader.$runQuery(reader.$client.withTransaction(read)).pipe(
+                Effect.catchTag('SqlError', cause => Effect.fail(DbError.make({ cause })))
+            );
+        });
+    }
+
     static transaction<A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | DbError, R | Db> {
         return Effect.gen(function* () {
             const db = yield* Db;

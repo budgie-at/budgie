@@ -508,6 +508,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
         });
 
         return {
+            initialized: Ref.get(isInitialDone),
             detect: (now: Date) => matchRecentUnlocked(now).pipe(Effect.asVoid, Effect.andThen(detectUnlocked(now)), permit.withPermits(1)),
             matchRecent: (now: Date) => matchRecentUnlocked(now).pipe(Effect.asVoid, permit.withPermits(1)),
             refresh: (now: Date) =>

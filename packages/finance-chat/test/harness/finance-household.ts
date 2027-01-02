@@ -243,7 +243,9 @@ const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, se
 export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, clock: Date, random: (limit: number) => number) {
     const base = yield* configure(seed);
 
+    const detection = yield* RecurringRefreshService;
     if (seed === 0) {
+        yield* detection.detect(clock);
         return;
     }
     const missing = seed % 7 === 0;
@@ -252,6 +254,5 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     yield* seedTransactions(clock, seed, random, base);
     yield* seedEdges(clock, missing, seed);
     yield* seedBudgets(base, clock, seed);
-    const detection = yield* RecurringRefreshService;
     yield* detection.detect(clock);
 });

@@ -5,7 +5,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { compareFinanceFacts } from '../utils/compare-finance-facts.util';
 import { prepareFinanceComparison } from '../utils/prepare-finance-comparison.util';
@@ -26,6 +26,9 @@ export class FinanceEngineService extends Context.Service<FinanceEngineService>(
         return {
             compareTool: Effect.fn('FinanceEngineService.compareTool')(function* (observation: FinanceToolObservationInterface) {
                 const [snapshotTime, household] = yield* Effect.timed(households.snapshot(observation.clock, observation.language));
+                if (!isDefined(household)) {
+                    return;
+                }
                 const { request, expected } = prepareFinanceComparison(observation, household);
                 const [engineTime, actual] = yield* encode(request).pipe(Effect.flatMap(runTool), Effect.flatMap(decode), Effect.timed);
                 const projected = yield* Schema.decodeUnknownEffect(Schema.JsonObject)(expected);

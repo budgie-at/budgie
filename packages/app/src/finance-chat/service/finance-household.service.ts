@@ -24,7 +24,7 @@ import {
     PERSONAL_SYNC_ZONE,
     transactionFilters
 } from '@budgie/contracts';
-import { RecurringService } from '@budgie/recurring';
+import { RecurringRefreshService, RecurringService } from '@budgie/recurring';
 import { addDays } from 'date-fns/addDays';
 import { eachMonthOfInterval } from 'date-fns/eachMonthOfInterval';
 import { format } from 'date-fns/format';
@@ -53,6 +53,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
         const budgets = yield* BudgetRepository;
         const projections = yield* BudgetProjectionService;
         const recurring = yield* RecurringService;
+        const refresh = yield* RecurringRefreshService;
         const day = (date: Date) => format(date, 'yyyy-MM-dd');
         const category = (id: number | null) => (isDefined(id) ? `c${id}` : '');
         const source = (value: BudgetCommittedSourceInterface | null) => (isDefined(value) ? `${value.kind}:${value.id}` : '');
@@ -323,7 +324,15 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             };
         });
 
-        return { snapshot: (clock: Date, language: LanguageEnum | null) => Db.transaction(read(clock, language)) };
+        return {
+            snapshot: Effect.fn('FinanceHouseholdService.snapshot')(function* (clock: Date, language: LanguageEnum | null) {
+                if (!(yield* refresh.initialized)) {
+                    return null;
+                }
+
+                return yield* Db.readTransaction(read(clock, language));
+            })
+        };
     })
 }) {
     static readonly layer = Layer.effect(FinanceHouseholdService, FinanceHouseholdService.make).pipe(
@@ -333,6 +342,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             BalanceQueryService.layer,
             BudgetRepository.layer,
             BudgetProjectionService.layer,
+            RecurringRefreshService.layer,
             RecurringService.layer
         ])
     );

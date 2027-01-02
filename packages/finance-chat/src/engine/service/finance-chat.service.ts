@@ -291,7 +291,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const observePending = (pending: FinanceToolObservationInterface[]) =>
             isDefined(observeTool) && isNotEmptyArray(pending)
                 ? Effect.forkIn(
-                      Effect.forEach(pending, observation => observeTool(observation), { concurrency: 'unbounded', discard: true }),
+                      Effect.forEach(pending, observation => observeTool(observation), { discard: true }),
                       layerScope
                   ).pipe(Effect.asVoid)
                 : Effect.void;
