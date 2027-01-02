@@ -182,16 +182,22 @@ describe('offline savings questions', () => {
         'Why should I save more?',
         'Why should I save money?',
         'Why is saving money important?',
+        'Why is saving more important?',
+        'Why is it important to save more?',
+        'Why is saving more money important?',
         "Why can't I save money?",
         'Why do I need savings?',
+        'Why do I need to save more?',
         'Чому важливо заощаджувати?',
         'Чому я не можу заощадити?',
         'Чи варто відкладати 20% зарплати?',
         'Warum sollte ich sparen?',
         'Warum ist Sparen wichtig?',
         'Pourquoi épargner ?',
+        'Pourquoi épargner plus ?',
         'Pourquoi devrais-je économiser plus ?',
         '¿Por qué debería ahorrar más?',
+        '¿Por qué ahorrar más?',
         '¿Por qué no puedo ahorrar?',
         'Як я можу зменшити свої витрати?',
         'Як я можу зменшити свій борг?',
@@ -258,6 +264,16 @@ describe('offline savings questions', () => {
             tool: FinanceChatToolEnum.SPENDING_SUMMARY,
             insight: { kind: FinanceInsightKindEnum.CUT, today, percent: 20 },
             parameters: { period: may, filter: 'Austin May Festival' }
+        });
+        expect(lookup('Що якщо я скорочу витрати на рахунки на 20%?', [change])).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            insight: { kind: FinanceInsightKindEnum.CUT, today, percent: 20 },
+            parameters: { period: may, filter: 'рахунки' }
+        });
+        expect(lookup('What if I cut account fees by 20%?', [change])).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            insight: { kind: FinanceInsightKindEnum.CUT, today, percent: 20 },
+            parameters: { period: may, filter: 'account fees' }
         });
     });
 

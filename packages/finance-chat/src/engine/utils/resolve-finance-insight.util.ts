@@ -23,7 +23,7 @@ import type { FinanceDirectLookupInterface } from '../interface/finance-direct-l
 
 const PATTERNS = {
     [LanguageEnum.EN]: {
-        cue: /\b(?:why (?:am i|did i|have i|do i|is|are|was|were|did my|have my) .*(?:sav(?:e|ing)|savings?).*(?:less|more|down|up|lower|higher|drop(?:ped)?|fall|fell|fallen|declin(?:ed|ing)|decreas(?:ed|ing)|increas(?:ed|ing)|chang(?:ed|ing))|\bhow did (?:my )?savings? change\b|\bsavings? (?:is|are|was|were|have|has|did)? ?(?:down|lower|higher|drop(?:ped)?|fall|fell|fallen|declin(?:ed|ing)|decreas(?:ed|ing)|chang(?:ed|ing))|(?:compare|simulated|hypothetical) .*savings|(?:show|chart|plot|graph) .*savings .*months|unusual .*spending|(?:unusual|notable) (?:purchases?|expenses?)|stood out .*(?:spending|expenses))/iu,
+        cue: /\b(?:why (?:am i|did i|have i|do i (?!need\b)|(?:is|are|was|were|did|have) my) .*(?:sav(?:e|ing)|savings?).*(?:less|more|down|up|lower|higher|drop(?:ped)?|fall|fell|fallen|declin(?:ed|ing)|decreas(?:ed|ing)|increas(?:ed|ing)|chang(?:ed|ing))|\bhow did (?:my )?savings? change\b|\bsavings? (?:is|are|was|were|have|has|did)? ?(?:down|lower|higher|drop(?:ped)?|fall|fell|fallen|declin(?:ed|ing)|decreas(?:ed|ing)|chang(?:ed|ing))|(?:compare|simulated|hypothetical) .*savings|(?:show|chart|plot|graph) .*savings .*months|unusual .*spending|(?:unusual|notable) (?:purchases?|expenses?)|stood out .*(?:spending|expenses))/iu,
         scenario:
             /(?:^(?:(?:and )?what if i |how much (?:would|could) i save if i |(?:and )?if i ).*(?:\b(?:cut|cutting|halve|halved|halving|reduce|reduced|reducing|decrease|decreased|decreasing)\b|\b(?:spend|spent) (?:half\b|\d+\s*% less\b|.*?\bless on\b))|^should i .*(?:\bhalv(?:e|ed|ing)\b|\b(?:cut|reduce|decrease)\b.*(?:\bhalf\b|%|by (?:a |an |\d|\p{Sc}|half|another)|to \d))|^(?:halve |(?:cut|reduce|decrease) .*(?:\bhalf\b|%|by |to )))/iu,
         exclude: /\b(?:goal|account|target|plan|budget)s?\b/iu,
@@ -76,7 +76,7 @@ const PATTERNS = {
         cut: /^(?:was (?:wäre|passiert),? wenn ich |was,? wenn ich |und wenn ich |wie viel würde ich sparen,? wenn ich )(?:(?:meine |die )?(?:ausgaben für )?(.+?)(?:-?ausgaben)? (?:halbier(?:e|en würde|te)|(?:um #|um die hälfte) (?:reduzier|senk|kürz)(?:e|en würde|te))|(?:# weniger|halb so viel) für (.+) ausgebe)$/iu
     },
     [LanguageEnum.FR]: {
-        cue: /(?:pourquoi (?!.*(?:devrais|dois|important|peux pas|faut)).*(?:(?:épargn|économis|mis de côté).*(?:moins|plus|baiss|diminu|augment)|(?:moins|plus|baiss|diminu|augment).*(?:épargn|économis|mis de côté))|épargne.*(?:derniers|baiss)|compare .*épargne|(?:inhabituel|remarquable|ressort|marquant|démarque).*dépens|(?:dépens|achat).*inhabituel)/iu,
+        cue: /(?:pourquoi (?:est-ce que |j'|ai-je |épargné-je |économisé-je |mon |mes )(?!.*(?:devrais|dois|important|peux pas|faut)).*(?:(?:épargn|économis|mis de côté).*(?:moins|plus|baiss|diminu|augment)|(?:moins|plus|baiss|diminu|augment).*(?:épargn|économis|mis de côté))|épargne.*(?:derniers|baiss)|compare .*épargne|(?:inhabituel|remarquable|ressort|marquant|démarque).*dépens|(?:dépens|achat).*inhabituel)/iu,
         scenario:
             /(?:^(?:(?:et )?si je |que se passerait-il si je |combien économiserais-je si je ).*(?:rédui|diminu|divis|dépens.*(?:%|de moins|deux fois moins|moitié))|^devrais-je .*(?:divis.*par deux|(?:rédui|diminu).*(?:moitié|%|tiers|de \d|à \d))|^(?:rédui|diminu|divis).*(?:moitié|par deux|%|tiers|de \d|à \d))/iu,
         exclude: /(?:objectif|compte|plan )/iu,
@@ -94,7 +94,7 @@ const PATTERNS = {
         cut: /^(?:et si je |que se passerait-il si je |combien économiserais-je si je )(?:(?:réduisais|réduis|diminuais|diminue|divisais) (?:mes |les )?(?:(?:de moitié|de #) (?:mes |les )?(?:dépenses (?:de |en |au |pour (?:les? |la )?))?(.+)|(?:dépenses (?:de |en |au |pour (?:les? |la )?))?(.+?) (?:de moitié|de #|par deux))|dépensais (?:# de moins|deux fois moins) (?:au |en |pour (?:les? |la )?)(.+))$/iu
     },
     [LanguageEnum.ES]: {
-        cue: /(?:por qué (?!.*(?:debería|debo|importante|no puedo|necesito)).*(?:ahorr.*(?:menos|más|baj|disminu|sub)|(?:menos|más|baj|disminu|sub).*ahorr)|ahorros?.*(?:últimos|baj)|compara .*ahorr|(?:inusual|destac|llamativ|fuera de lo común).*gast|(?:gast|compr).*inusual)/iu,
+        cue: /(?:por qué (?!ahorrar\b)(?!.*(?:debería|debo|importante|no puedo|necesito)).*(?:ahorr.*(?:menos|más|baj|disminu|sub)|(?:menos|más|baj|disminu|sub).*ahorr)|ahorros?.*(?:últimos|baj)|compara .*ahorr|(?:inusual|destac|llamativ|fuera de lo común).*gast|(?:gast|compr).*inusual)/iu,
         scenario:
             /(?:^(?:(?:y )?si |qué (?:pasa|pasaría|ocurriría) si |cuánto ahorraría si ).*(?:recort|reduj|redu[zc]|disminuy|gast(?:o|ara) .*(?:%|la mitad|menos en ))|^debería .*(?:recort|redu[zc]|disminuy).*(?:mitad|%|tercio|en \d|un \d|al \d)|^(?:recort|redu[zc]|disminuy).*(?:mitad|%|tercio|en \d|un \d|al \d))/iu,
         exclude: /(?:meta|objetivo|cuenta|plan )/iu,
@@ -265,11 +265,12 @@ const resolveLocaleInsight = (
     const matched =
         explicit ||
         (isDefined(previous?.insightScope) && (bare || patterns.dependent.test(normalized))) ||
-        ((patterns.cue.test(normalized) || patterns.scenario.test(normalized)) && !patterns.exclude.test(normalized));
+        patterns.cue.test(normalized) ||
+        patterns.scenario.test(normalized);
     if (!matched) {
         return null;
     }
-    const clarify = FINANCE_INSIGHT_CLARIFICATION[locale.language];
+    const clarify = patterns.exclude.test(normalized) ? null : FINANCE_INSIGHT_CLARIFICATION[locale.language];
     const day = parseISO(today);
     if (!isValid(day) || formatFinanceDay(day) !== today || /[@#~]/u.test(normalized)) {
         return clarify;
