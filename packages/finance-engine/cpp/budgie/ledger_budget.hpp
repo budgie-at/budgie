@@ -258,17 +258,13 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
     if (input.is_object()) {
         for (const auto &limit : input.at("limits").aval)
             categories.push_back(&limits.at(limit.at("category").sval));
-        std::stable_sort(categories.begin(), categories.end(), [](auto *a, auto *b) { return a->risk() < b->risk(); });
-        for (auto first = categories.begin(); first != categories.end();) {
-            auto last = first + 1;
-            if ((*first)->has_ratio()) {
-                while (last != categories.end() && (*last)->risk() == (*first)->risk() && (*last)->has_ratio())
-                    ++last;
-                std::stable_sort(first, last,
-                                 [](auto *a, auto *b) { return a->projected / a->limit > b->projected / b->limit; });
-            }
-            first = last;
-        }
+        std::stable_sort(categories.begin(), categories.end(), [](auto *a, auto *b) {
+            if (a->risk() != b->risk())
+                return a->risk() < b->risk();
+            if (a->has_ratio() != b->has_ratio())
+                return a->has_ratio();
+            return a->has_ratio() && a->projected / a->limit > b->projected / b->limit;
+        });
     } else {
         for (auto &item : limits)
             categories.push_back(&item.second);

@@ -219,6 +219,24 @@ it.effect('projects a period that crosses a month boundary', () =>
     })
 );
 
+it.effect('orders known ratios before missing ratios within a risk level and preserves ties', () =>
+    Effect.sync(() => {
+        const projection = computeBudgetProjection(
+            octoberInput({
+                categoryLimits: [1, 2, 3, 4, 5, 6].map(categoryId => ({ categoryId, limitAmount: 300 })),
+                entries: [
+                    ...variableRun([1, 2, 3, 4, 5], 10, 1),
+                    ...variableRun([1, 2, 3, 4, 5], 20, 3),
+                    ...variableRun([1, 2, 3, 4, 5], 10, 4),
+                    variable(october(1), 301, 6)
+                ]
+            })
+        );
+
+        expect(projection.categories.map(category => category.categoryId)).toEqual([6, 3, 1, 4, 2, 5]);
+    })
+);
+
 it.effect('splits limited categories from Other and sorts categories by risk', () =>
     Effect.sync(() => {
         const projection = computeBudgetProjection(
