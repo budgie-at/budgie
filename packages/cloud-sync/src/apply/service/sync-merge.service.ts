@@ -1,7 +1,6 @@
 import { UnconsolidationService } from '@budgie/consolidation';
 import {
     CategoryRepository,
-    CategorySourceEnum,
     HOUSEHOLD_SYNC_ZONE,
     isPreExistingCanonical,
     PERSONAL_SYNC_ZONE,
@@ -15,7 +14,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isEmptyString, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
@@ -26,6 +25,7 @@ import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { decideMergeParent } from '../utils/decide-merge-parent.util';
+import { isMovedEntry } from '../utils/is-moved-entry.util';
 import { isSameEntryContent } from '../utils/is-same-entry-content.util';
 
 import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
@@ -198,34 +198,6 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             return yield* Effect.forEach(accounts, ({ id, syncId }) => releaseAccount(id, syncId, families));
         });
 
-        const bankFields = ['externalId', 'operationInstrumentId', 'operationAmount', 'toIban', 'mccCategoryId', 'providerBalance'];
-        const isMovedEntry = (
-            original: SyncEntrySetInputInterface['local'][number],
-            moved: SyncEntrySetInputInterface['local'][number],
-            externalId: unknown
-        ) => {
-            const isPrincipal = original['type'] !== TransactionEntryTypeEnum.FEE;
-            const isBlankIdCleared = isPrincipal && isEmptyString(original['externalId']) && !isDefined(moved['externalId']);
-            const isChosen = isPrincipal && moved['categorySource'] === CategorySourceEnum.USER && isNumber(moved['categoryId']);
-            const isCleared =
-                isPrincipal &&
-                isNotEmptyString(externalId) &&
-                original['externalId'] === externalId &&
-                isDefined(original['operationInstrumentId']) === isDefined(original['operationAmount']) &&
-                bankFields.every(field => !isDefined(moved[field])) &&
-                moved['exchangeRate'] === 1;
-
-            return isSameEntryContent(
-                [moved],
-                [original],
-                property =>
-                    property !== 'accountId' &&
-                    !(isBlankIdCleared && property === 'externalId') &&
-                    !(isChosen && ['categoryId', 'categorySource'].includes(property)) &&
-                    !(isCleared && (property === 'exchangeRate' || bankFields.includes(property)))
-            );
-        };
-
         const findMove = (
             base: SyncEntrySetInputInterface['local'],
             edited: SyncEntrySetInputInterface['local'],
@@ -254,7 +226,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                     moved['accountId'] !== accountId ||
                     !isDefined(unchanged) ||
                     !isSameEntryContent([unchanged], [original]) ||
-                    !isMovedEntry(original, moved, externalId)
+                    !isMovedEntry(original, moved, externalId, true)
                 ) {
                     return null;
                 }

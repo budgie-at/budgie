@@ -3,6 +3,7 @@ import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
+    SyncRecordTypeEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum
 } from '@budgie/contracts';
@@ -10,7 +11,12 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+
+import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
+import { stringifySyncJson } from '../utils/stringify-sync-json.util';
+
+import type { HouseholdLabeledRowInterface } from '../../share/interface/household-labeled-row.interface';
 
 const namesAccount = (alias: string) => `(COALESCE(${alias}.from_account_id, 0) = ?1 OR COALESCE(${alias}.to_account_id, 0) = ?1)`;
 const isEntryOf = (entry: string, alias: string) =>
@@ -33,6 +39,66 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                 );
 
             return {
+                findEditedSources: (table: 'transactions' | 'accounts', localId: number) =>
+                    Db.unsafeRead<{
+                        readonly id: number;
+                        readonly syncId: string;
+                        readonly syncZone: string;
+                        readonly instrumentId: number;
+                    }>(
+                        `SELECT t.id, t.sync_id AS syncId, t.sync_zone AS syncZone, MIN(a.instrument_id) AS instrumentId
+                        FROM transactions t INNER JOIN sync_outbox o ON o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
+                        INNER JOIN accounts a ON a.id IN (t.from_account_id, t.to_account_id)
+                        WHERE ${table === 'transactions' ? 't.id = ?1' : '(t.from_account_id = ?1 OR t.to_account_id = ?1)'}
+                            AND t.deleted_at IS NULL AND t.consolidation_type IS NULL AND t.consolidation_parent_transaction_id IS NULL
+                            AND o.operation = 'SAVE' AND o.changed_columns LIKE '%"transaction_entries"%'
+                            AND NOT EXISTS (SELECT 1 FROM json_each(o.changed_columns) WHERE value IN
+                                ('from_account_id', 'to_account_id', 'type', 'exchange_rate', 'consolidation_parent_transaction_id'))
+                        GROUP BY t.id HAVING COUNT(DISTINCT a.instrument_id) = 1`,
+                        [localId]
+                    ),
+                findLiveCategory: (id: number) =>
+                    Db.unsafeRead<HouseholdLabeledRowInterface>(
+                        `SELECT id, sync_id AS syncId, sync_zone AS syncZone, parent_id AS parentId, is_default AS isDefault
+                            FROM categories WHERE id = ? AND sync_id IS NOT NULL AND deleted_at IS NULL`,
+                        [id]
+                    ).pipe(Effect.map(rows => rows.at(0) ?? null)),
+                matchesInstrument: (ids: readonly number[], instrumentId: number) =>
+                    Db.unsafeRead<{ readonly id: number }>(
+                        `SELECT id FROM accounts WHERE id IN (SELECT value FROM json_each(?)) AND deleted_at IS NULL AND instrument_id = ?`,
+                        [JSON.stringify(ids), instrumentId]
+                    ).pipe(Effect.map(rows => rows.length === ids.length)),
+                expireEdits: Effect.fn('SyncLeavingAccountRepository.expireEdits')(
+                    function* (store: string, zones: readonly string[]) {
+                        if (isEmptyArray(zones)) {
+                            return;
+                        }
+
+                        const scope = `sync_zone = ? AND (payload IS NULL OR (json_extract(payload, '$.destination') IN (SELECT value FROM json_each(?))
+                        AND NOT EXISTS (SELECT 1 FROM sync_pending waiting WHERE waiting.${SYNC_ANY_ZONE_SQL}
+                            AND waiting.sync_id = sync_record.sync_id AND waiting.record_type = '${SyncRecordTypeEnum.TRANSACTION}'
+                            AND (waiting.sync_zone = json_extract(sync_record.payload, '$.destination') OR json_extract(sync_record.payload, '$.isAccountDeleted') = 1))))`;
+                        const values = [store, yield* stringifySyncJson(zones)];
+                        const expired = "(payload IS NULL OR json_extract(payload, '$.awaited') IS 1)";
+                        const states = yield* Db.unsafeRead<{ readonly expired: number }>(
+                            `SELECT DISTINCT ${expired} AS expired FROM sync_record WHERE ${scope}`,
+                            values
+                        );
+
+                        if (states.some(state => state.expired === 1)) {
+                            yield* write('sync_record', 'delete', `DELETE FROM sync_record WHERE ${scope} AND ${expired}`, values);
+                        }
+                        if (states.some(state => state.expired === 0)) {
+                            yield* write(
+                                'sync_record',
+                                'update',
+                                `UPDATE sync_record SET payload = json_set(payload, '$.awaited', 1) WHERE ${scope}`,
+                                values
+                            );
+                        }
+                    },
+                    effect => Db.transaction(effect)
+                ),
                 hasLeftTransfer: (accountSyncId: string, transactionSyncId: string, isDeletion: boolean) =>
                     Db.unsafeRead<{ readonly found: number }>(
                         `SELECT 1 AS found FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = ?1

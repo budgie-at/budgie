@@ -10,13 +10,14 @@ import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isEmptyString, isNotEmptyString, isNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isEmptyString, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { SyncPendingRepository } from '../../apply/repository/sync-pending.repository';
 import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
 import { SYNC_VALUATION_FIELDS } from '../constant/sync-valuation-fields.constant';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
+import { findOnlyCategoryLine } from '../utils/find-only-category-line.util';
 import { getMergeParent } from '../utils/get-merge-parent.util';
 import { isLaterSyncStamp } from '../utils/is-later-sync-stamp.util';
 import { isSyncDocGone } from '../utils/is-sync-doc-gone.util';
@@ -35,42 +36,57 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
         const transactionType: string = SyncRecordTypeEnum.TRANSACTION;
         const accountType: string = SyncRecordTypeEnum.ACCOUNT;
 
-        const readTransfer = (doc: SyncDocType) => {
-            const cell = doc[SYNC_UNIT.CORE];
-            const core = cell?.[0] ?? {};
+        const readSides = (core: EncodedSyncFieldsType) => {
             const from = core['fromAccountSyncId'];
             const to = core['toAccountSyncId'];
 
+            if (core['type'] === TransactionTypeEnum.EXPENSE && isNotEmptyString(from) && !isDefined(to)) {
+                return { from, to: null };
+            }
+
+            if (core['type'] === TransactionTypeEnum.INCOME && isNotEmptyString(to) && !isDefined(from)) {
+                return { from: null, to };
+            }
+
+            return core['type'] === TransactionTypeEnum.TRANSFER && isNotEmptyString(from) && isNotEmptyString(to) && from !== to
+                ? { from, to }
+                : null;
+        };
+
+        const readPayment = (doc: SyncDocType) => {
+            const cell = doc[SYNC_UNIT.CORE];
+            const core = cell?.[0] ?? {};
+            const sides = readSides(core);
+
             if (
                 !isDefined(cell) ||
-                core['type'] !== TransactionTypeEnum.TRANSFER ||
-                !isNotEmptyString(from) ||
-                !isNotEmptyString(to) ||
-                from === to ||
-                isDefined(core['of']) ||
+                !isDefined(sides) ||
                 isDefined(core['fundAccountSyncId']) ||
                 isDefined(core['yieldSourceAccountSyncId']) ||
-                isDefined(getMergeParent(doc)) ||
                 isSyncDocGone(doc)
             ) {
                 return null;
             }
 
+            const { from, to } = sides;
             const lines = readSyncLines(core['entries']);
-            const credit = lines.find(line => line['type'] === TransactionEntryTypeEnum.CREDIT);
-            const debit = lines.find(line => line['type'] === TransactionEntryTypeEnum.DEBIT);
-            const fee = lines.find(line => line['type'] === TransactionEntryTypeEnum.FEE);
+            const credit = lines.filter(line => line['type'] === TransactionEntryTypeEnum.CREDIT);
+            const debit = lines.filter(line => line['type'] === TransactionEntryTypeEnum.DEBIT);
+            const fees = lines.filter(line => line['type'] === TransactionEntryTypeEnum.FEE);
             const byId = new Map(lines.map(line => [line['syncId'], line]));
 
             if (
-                lines.length !== (isDefined(fee) ? 3 : 2) ||
+                lines.length !== credit.length + debit.length + fees.length ||
                 byId.size !== lines.length ||
-                credit?.['accountSyncId'] !== from ||
-                debit?.['accountSyncId'] !== to ||
-                (isDefined(fee) && fee['accountSyncId'] !== from && fee['accountSyncId'] !== to) ||
+                isDefined(from) !== isNotEmptyArray(credit) ||
+                isDefined(to) !== isNotEmptyArray(debit) ||
+                credit.some(line => line['accountSyncId'] !== from) ||
+                debit.some(line => line['accountSyncId'] !== to) ||
+                fees.some(line => line['accountSyncId'] !== from && line['accountSyncId'] !== to) ||
                 lines.some(
                     line =>
                         !isNotEmptyString(line['syncId']) ||
+                        !isNumber(line['amount']) ||
                         line['kind'] !== TransactionEntryKindEnum.PRIMARY ||
                         isDefined(line['deletedAt'])
                 )
@@ -81,13 +97,44 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
             return {
                 from,
                 to,
+                isStandaloneTransfer:
+                    credit.length === 1 &&
+                    debit.length === 1 &&
+                    fees.length <= 1 &&
+                    !isDefined(core['of']) &&
+                    !isDefined(getMergeParent(doc)),
                 core,
                 lines,
                 byId,
+                category: doc[SYNC_UNIT.CATEGORY]?.[0],
                 stamp: cell[1],
                 header: omitSyncFields(core, ['fromAccountSyncId', 'toAccountSyncId', 'entries', 'exchangeRate'])
             };
         };
+
+        const hasOperation = (line: EncodedSyncFieldsType) =>
+            isNotEmptyString(line['operationInstrumentCode']) && isNumber(line['operationAmount']);
+        const hasValidOperation = (line: EncodedSyncFieldsType) =>
+            (!isDefined(line['operationInstrumentCode']) && !isDefined(line['operationAmount'])) || hasOperation(line);
+
+        const operationFields = ['operationInstrumentCode', 'operationInstrumentCodeDefinition', 'operationAmount'];
+        const quoteFields = ['quotedInstrumentCode', 'quotedInstrumentCodeDefinition', 'quotedAmount', 'quotedUnitPrice'];
+        const resetFields = ['externalId', ...operationFields, 'toIban', 'providerBalance'];
+        const bankFields = [...resetFields, 'mccCategoryCode'];
+        const resetBankEntry = (line: EncodedSyncFieldsType, keepMcc = false) => ({
+            ...omitSyncFields(line, keepMcc ? resetFields : bankFields),
+            exchangeRate: 1
+        });
+        const isBankEntry = (line: EncodedSyncFieldsType, base: SyncDocType) =>
+            line['type'] !== TransactionEntryTypeEnum.FEE &&
+            isNotEmptyString(line['externalId']) &&
+            line['externalId'] === base['externalId']?.[0]['externalId'] &&
+            hasValidOperation(line);
+        const isBankReset = (before: EncodedSyncFieldsType, after: EncodedSyncFieldsType, base: SyncDocType) =>
+            (before['type'] !== TransactionEntryTypeEnum.FEE &&
+                hasOperation(before) &&
+                Equal.equals(omitSyncFields(before, operationFields), after)) ||
+            (isBankEntry(before, base) && Equal.equals(resetBankEntry(before, isDefined(after['mccCategoryCode'])), after));
 
         const isMovedEntry = (before: EncodedSyncFieldsType, after: EncodedSyncFieldsType, base: SyncDocType) => {
             const ignored = ['accountSyncId', ...SYNC_VALUATION_FIELDS];
@@ -96,55 +143,122 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
             const original = omitSyncFields(before, isBlankIdCleared ? [...ignored, 'externalId'] : ignored);
             const edited = omitSyncFields(after, ignored);
 
-            if (Equal.equals(original, edited)) {
-                return true;
-            }
-
-            const code = before['operationInstrumentCode'];
-            const amount = before['operationAmount'];
-            const bankFields = [
-                'externalId',
-                'operationInstrumentCode',
-                'operationInstrumentCodeDefinition',
-                'operationAmount',
-                'toIban',
-                'mccCategoryCode',
-                'providerBalance'
-            ];
-
-            return (
-                isPrincipal &&
-                isNotEmptyString(before['externalId']) &&
-                before['externalId'] === base['externalId']?.[0]['externalId'] &&
-                ((!isDefined(code) && !isDefined(amount)) || (isNotEmptyString(code) && isNumber(amount))) &&
-                Equal.equals({ ...omitSyncFields(original, bankFields), exchangeRate: 1 }, edited)
-            );
+            return Equal.equals(original, edited) || (isBankEntry(before, base) && Equal.equals(resetBankEntry(original), edited));
         };
 
-        const oppositeMoves = (base: SyncDocType, waiting: SyncDocType, received: SyncDocType) => {
-            const original = readTransfer(base);
-            const local = readTransfer(waiting);
-            const remote = readTransfer(received);
+        const mergeBankEdit = (
+            line: EncodedSyncFieldsType,
+            moved: EncodedSyncFieldsType,
+            edited: EncodedSyncFieldsType,
+            base: SyncDocType
+        ) => {
+            const clearedQuote = line['amount'] !== edited['amount'] && quoteFields.every(field => !isDefined(edited[field]));
+            const retainedOperation = line['amount'] === edited['amount'] && operationFields.every(field => line[field] === edited[field]);
+            const ignored = [
+                'amount',
+                'categorySyncId',
+                'categorySource',
+                ...SYNC_VALUATION_FIELDS,
+                ...(clearedQuote ? quoteFields : []),
+                ...(retainedOperation ? operationFields : [])
+            ];
+            const comparable = omitSyncFields(edited, ignored);
+            const original = omitSyncFields(line, ignored);
+
+            if (!Equal.equals(comparable, original) && !isBankReset(original, comparable, base)) {
+                return null;
+            }
+
+            return { ...omitSyncFields(edited, bankFields), ...omitSyncFields(moved, [...ignored, 'accountSyncId']) };
+        };
+
+        const moveWithEdit = (
+            base: SyncDocType,
+            original: NonNullable<ReturnType<typeof readPayment>>,
+            mover: NonNullable<ReturnType<typeof readPayment>>,
+            editor: NonNullable<ReturnType<typeof readPayment>>
+        ) => {
+            const movedCategory = mover.category ?? original.category;
 
             if (
-                !isDefined(original) ||
-                !isDefined(local) ||
-                !isDefined(remote) ||
-                local.stamp[2] === remote.stamp[2] ||
-                ![local, remote].every(
-                    edit =>
-                        edit.stamp[0] === 1 &&
-                        isLaterSyncStamp(edit.stamp, original.stamp) &&
-                        Equal.equals(original.header, edit.header) &&
-                        original.lines.length === edit.lines.length
-                )
+                (mover.from === original.from && mover.to === original.to) ||
+                original.core['exchangeRate'] !== mover.core['exchangeRate'] ||
+                original.lines.length !== mover.lines.length ||
+                (movedCategory?.['categorySyncId'] !== original.category?.['categorySyncId'] &&
+                    isDefined(findOnlyCategoryLine(mover.lines)) &&
+                    !isDefined(findOnlyCategoryLine(editor.lines))) ||
+                !editor.lines.every(hasValidOperation)
             ) {
                 return null;
             }
 
+            const { from, to } = mover;
+            const entries = new Map(editor.byId);
+            const cleared: EncodedSyncFieldsType[] = [];
+            const targetAccount = (line: EncodedSyncFieldsType) => (line['accountSyncId'] === original.from ? from : to);
+            const ignored = ['accountSyncId', ...SYNC_VALUATION_FIELDS];
+
+            for (const line of original.lines) {
+                const moved = mover.byId.get(line['syncId']);
+
+                if (!isDefined(moved) || moved['accountSyncId'] !== targetAccount(line)) {
+                    return null;
+                }
+
+                const before = omitSyncFields(line, ignored);
+                const after = omitSyncFields(moved, ignored);
+
+                if (!Equal.equals(before, after)) {
+                    if (line['accountSyncId'] === moved['accountSyncId'] || !isBankReset(before, after, base)) {
+                        return null;
+                    }
+
+                    cleared.push(line);
+                    const edited = editor.byId.get(line['syncId']);
+
+                    if (isDefined(edited)) {
+                        const merged = mergeBankEdit(line, moved, edited, base);
+
+                        if (!isDefined(merged)) {
+                            return null;
+                        }
+
+                        entries.set(line['syncId'], merged);
+                    }
+                }
+            }
+
+            const remap = (line: EncodedSyncFieldsType) => {
+                const isSplit = !original.byId.has(line['syncId']) && cleared.some(source => source['type'] === line['type']);
+
+                return { ...(isSplit ? resetBankEntry(line) : line), accountSyncId: targetAccount(line) };
+            };
+
+            return {
+                from,
+                to,
+                core: {
+                    ...editor.core,
+                    ...(isDefined(from) && { fromAccountSyncId: from }),
+                    ...(isDefined(to) && { toAccountSyncId: to }),
+                    entries: JSON.stringify([...entries.values()].map(remap))
+                }
+            };
+        };
+
+        const oppositeMoves = (
+            base: SyncDocType,
+            original: NonNullable<ReturnType<typeof readPayment>>,
+            local: NonNullable<ReturnType<typeof readPayment>>,
+            remote: NonNullable<ReturnType<typeof readPayment>>
+        ) => {
             const [source, target] = local.from === original.from ? [remote, local] : [local, remote];
 
             if (
+                ![original, source, target].every(payment => payment.isStandaloneTransfer) ||
+                ![source, target].every(edit => edit.stamp[0] === 1 && original.lines.length === edit.lines.length) ||
+                !isDefined(source.from) ||
+                !isDefined(target.to) ||
                 source.from === original.from ||
                 source.to !== original.to ||
                 target.from !== original.from ||
@@ -175,14 +289,51 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
             }
 
             const later = isLaterSyncStamp(local.stamp, remote.stamp) ? local : remote;
-            const core = { ...later.core, fromAccountSyncId: source.from, toAccountSyncId: target.to, entries: JSON.stringify(entries) };
+            const { from } = source;
+            const { to } = target;
 
             return {
-                original,
-                from: source.from,
-                to: target.to,
-                cell: [core, [1, later.stamp[1] + 1, local.stamp[2]]] as const
+                from,
+                to,
+                core: { ...later.core, fromAccountSyncId: from, toAccountSyncId: to, entries: JSON.stringify(entries) }
             };
+        };
+
+        const reconcile = (base: SyncDocType, waiting: SyncDocType, received: SyncDocType) => {
+            const original = readPayment(base);
+            const local = readPayment(waiting);
+            const remote = readPayment(received);
+
+            if (
+                !isDefined(original) ||
+                !isDefined(local) ||
+                !isDefined(remote) ||
+                local.stamp[2] === remote.stamp[2] ||
+                ![local, remote].every(edit => isLaterSyncStamp(edit.stamp, original.stamp) && Equal.equals(original.header, edit.header))
+            ) {
+                return null;
+            }
+
+            const [mover, editor] = local.from === original.from && local.to === original.to ? [remote, local] : [local, remote];
+            const combined =
+                editor.from === original.from && editor.to === original.to
+                    ? moveWithEdit(base, original, mover, editor)
+                    : oppositeMoves(base, original, local, remote);
+
+            if (!isDefined(combined)) {
+                return null;
+            }
+
+            const pairs = (['from', 'to'] as const).flatMap(side => {
+                const before = original[side];
+                const after = combined[side];
+
+                return isDefined(before) && isDefined(after) && before !== after ? [[before, after] as const] : [];
+            });
+            const rank = Math.max(local.stamp[0], remote.stamp[0]);
+            const time = Math.max(local.stamp[1], remote.stamp[1]) + 1;
+
+            return { pairs, cell: [combined.core, [rank, time, local.stamp[2]]] as const };
         };
 
         const findAccounts = Effect.fnUntraced(function* (ids: readonly string[], received: readonly SyncStoredDocInterface[]) {
@@ -229,7 +380,7 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
             ) {
                 const local = new Map(
                     waiting
-                        .filter(row => row.doc[SYNC_UNIT.CORE]?.[0]['type'] === TransactionTypeEnum.TRANSFER)
+                        .filter(row => row.recordType === transactionType && isDefined(row.doc[SYNC_UNIT.CORE]))
                         .map(row => [row.syncId, row.doc])
                 );
 
@@ -242,7 +393,7 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
                     const doc = local.get(record.syncId);
                     const move =
                         record.recordType === transactionType && isDefined(doc)
-                            ? oppositeMoves(stored.get(record.syncId) ?? {}, doc, record.doc)
+                            ? reconcile(stored.get(record.syncId) ?? {}, doc, record.doc)
                             : null;
 
                     return isDefined(move) ? [{ record, ...move }] : [];
@@ -253,14 +404,14 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
                 }
 
                 const accounts = yield* findAccounts(
-                    moves.flatMap(({ original, from, to }) => [original.from, original.to, from, to]),
+                    moves.flatMap(({ pairs }) => pairs.flat()),
                     records
                 );
                 const held = new Set<string>();
                 const merged = new Map<string, SyncDocType>();
 
-                for (const { record, original, from, to, cell } of moves) {
-                    const missing = [from, to].find(id => !accounts.has(id));
+                for (const { record, pairs, cell } of moves) {
+                    const missing = pairs.find(([, after]) => !accounts.has(after));
 
                     if (isDefined(missing)) {
                         const payload = yield* stringifySyncJson(record.doc);
@@ -271,11 +422,11 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
                             syncId: record.syncId,
                             recordType: record.recordType,
                             missingRecordType: 'accounts',
-                            missingSyncId: missing,
+                            missingSyncId: missing[1],
                             payload,
                             systemFields: record.tag
                         });
-                    } else if (isCompatible(accounts, original.from, from) && isCompatible(accounts, original.to, to)) {
+                    } else if (pairs.every(([before, after]) => isCompatible(accounts, before, after))) {
                         merged.set(record.syncId, { [SYNC_UNIT.CORE]: cell });
                     }
                 }

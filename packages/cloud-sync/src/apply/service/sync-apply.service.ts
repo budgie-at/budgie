@@ -40,6 +40,7 @@ import { SyncApplyPassService } from './sync-apply-pass.service';
 import { SyncChildApplyService } from './sync-child-apply.service';
 import { SyncDerivedMatcherService } from './sync-derived-matcher.service';
 import { SyncEntryApplyService } from './sync-entry-apply.service';
+import { SyncEntryEditService } from './sync-entry-edit.service';
 import { SyncMergeService } from './sync-merge.service';
 
 import type { SyncRecordDefinitionInterface } from '../../mapping/interface/sync-record-definition.interface';
@@ -65,6 +66,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         const passService = yield* SyncApplyPassService;
         const mergeService = yield* SyncMergeService;
         const entryApplyService = yield* SyncEntryApplyService;
+        const entryEditService = yield* SyncEntryEditService;
 
         const definitionsByRecordType = new Map<string, SyncRecordDefinitionInterface>(
             Object.values(SYNC_RECORD_DEFINITIONS).map(definition => [definition.recordType, definition] as const)
@@ -258,6 +260,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         ) {
             if (!isDefined(row)) {
                 return;
+            }
+
+            if (tableName === 'transactions' || tableName === 'accounts') {
+                yield* entryEditService.holdEdits(tableName, row.localRowId);
             }
 
             if (tableName === 'transactions') {
@@ -487,6 +493,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 afterId = rows[rows.length - 1].id;
                 rows = yield* pendingRepository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
             }
+
+            yield* entryEditService.expireEdits(syncZones);
         });
 
         return {
@@ -522,6 +530,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             SyncChildApplyService.layer,
             SyncApplyPassService.layer,
             SyncMergeService.layer,
+            SyncEntryEditService.layer,
             SyncEntryApplyService.layer
         ])
     );

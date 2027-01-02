@@ -44,6 +44,8 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 Db.query(db => db.$client.unsafe<{ readonly id: number }>(sql, [JSON.stringify(ids)]))
             );
 
+        const updateEntries = (sql: string, ids: readonly number[]) => write('transaction_entries', 'update', sql, ids);
+
         return {
             canMoveSharedEntry: (previousId: number, accountId: number) =>
                 Db.unsafeRead<{ readonly id: number }>(
@@ -248,10 +250,17 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     WHERE t.id ${IN_IDS} AND t.consolidation_parent_transaction_id IS NULL`,
                     [transactionLocalId]
                 ),
+            releaseEditedCopies: (parentId: number) =>
+                updateEntries(
+                    `UPDATE transaction_entries SET transaction_id = original_transaction_id, original_transaction_id = NULL
+                        WHERE transaction_id ${IN_IDS} AND original_transaction_id IN (
+                            SELECT t.id FROM transactions t INNER JOIN sync_outbox o ON t.sync_zone = o.sync_zone AND t.sync_id = o.sync_id
+                            WHERE t.consolidation_parent_transaction_id = transaction_entries.transaction_id
+                                AND o.operation = 'SAVE' AND o.changed_columns LIKE '%"transaction_entries"%')`,
+                    [parentId]
+                ),
             moveHome: (ids: readonly number[]) =>
-                write(
-                    'transaction_entries',
-                    'update',
+                updateEntries(
                     `UPDATE transaction_entries AS e SET transaction_id = home.id, original_transaction_id = NULLIF(source.id, home.id)
                     FROM json_each(?) touched INNER JOIN transactions source ON source.id = touched.value
                         INNER JOIN transactions home ON home.id = COALESCE(source.consolidation_parent_transaction_id, source.id)

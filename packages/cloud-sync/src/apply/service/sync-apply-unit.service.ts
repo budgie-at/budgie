@@ -167,6 +167,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 if (isDefined(standalone)) {
                     accountIds.push(...(yield* mergeRepository.findAccountIds([standalone.localRowId])));
 
+                    yield* mergeRepository.releaseEditedCopies(standalone.localRowId);
                     yield* repository.deleteRow('transactions', standalone.localRowId);
                 }
             }
