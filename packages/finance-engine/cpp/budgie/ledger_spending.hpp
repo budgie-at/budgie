@@ -79,10 +79,10 @@ struct Match {
 inline vector<Match> resolve(const Household &h, const string &needle, bool exact_only = false) {
     if (needle.empty())
         return {};
-    vector<string> categories, tags, accounts;
+    vector<string> categories = h.categories, tags = h.tags, accounts;
     map<string, int> counts;
-    auto add = [](vector<string> &list, const string &name) {
-        if (!name.empty() && std::find(list.begin(), list.end(), name) == list.end())
+    auto add = [&h](vector<string> &list, const string &name) {
+        if (h.titles.empty() && !name.empty() && std::find(list.begin(), list.end(), name) == list.end())
             list.push_back(name);
     };
     for (const auto &[child, parent] : h.parents) {
@@ -112,10 +112,6 @@ inline vector<Match> resolve(const Household &h, const string &needle, bool exac
     for (const auto &a : h.accounts)
         if (a.searchable)
             accounts.push_back(a.key);
-    if (!h.titles.empty()) {
-        categories = h.categories;
-        tags = h.tags;
-    }
     std::stable_sort(categories.begin(), categories.end(),
                      [&](const string &a, const string &b) { return counts[a] > counts[b]; });
     vector<Match> exact, partial;
