@@ -44,6 +44,12 @@ const transferRows = Db.query(database =>
         ORDER BY entry.id`)
 );
 
+const expectRejectedTransferUpdate = Effect.fnUntraced(function* (update: ReturnType<TransactionService['Service']['updateById']>) {
+    const before = yield* transferRows;
+    expect(Exit.isFailure(yield* Effect.exit(update))).toBe(true);
+    expect(yield* transferRows).toEqual(before);
+});
+
 const seedTransfer = Effect.fnUntraced(function* (
     feeAccountId?: number,
     consolidationType: TransactionConsolidationTypeEnum | null = null
@@ -197,9 +203,7 @@ describe('TransactionService.updateById archived transfer', () => {
             const edit = { tagIds: [], entries: corrected };
 
             yield* transactionService.updateById(id, { tagIds: [], entries: repeated }, original);
-            const before = yield* transferRows;
-            expect(Exit.isFailure(yield* Effect.exit(transactionService.updateById(id, edit, original)))).toBe(true);
-            expect(yield* transferRows).toEqual(before);
+            yield* expectRejectedTransferUpdate(transactionService.updateById(id, edit, original));
 
             yield* transactionService.updateById(id, { tagIds: [], entries: original }, repeated);
             const singleFee = yield* transferRows;
@@ -235,9 +239,7 @@ describe('TransactionService.updateById archived transfer', () => {
             const repository = yield* TransactionRepository;
 
             yield* archiveService.archiveById(selected.id);
-            const before = yield* transferRows;
-            expect(Exit.isFailure(yield* Effect.exit(transactionService.updateById(id, edit, original)))).toBe(true);
-            expect(yield* transferRows).toEqual(before);
+            yield* expectRejectedTransferUpdate(transactionService.updateById(id, edit, original));
             expect((yield* repository.getByIdWithEntries(id))?.toAccountId).toBe(transfer.toAccountId);
 
             yield* archiveService.restoreById(selected.id);
