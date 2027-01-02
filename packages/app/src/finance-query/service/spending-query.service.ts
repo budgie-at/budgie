@@ -16,6 +16,7 @@ import type {
     TransactionFilterInterface,
     TransactionTitleSearchQueryInterface
 } from '@budgie/contracts';
+import type { FinanceSpendingFiltersInterface } from '@budgie/finance-chat';
 
 export class SpendingQueryService extends Context.Service<SpendingQueryService>()('@budgie/app/SpendingQueryService', {
     make: Effect.gen(function* () {
@@ -37,20 +38,20 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                 return totals;
             }),
 
-            checkedTotals: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Effect.map(statisticsRepository.getFinanceTotalsQuery(filters, defaultInstrumentId), ([row]) => row),
+            checkedTotals: (filters: FinanceSpendingFiltersInterface, defaultInstrumentId: number) =>
+                Effect.map(statisticsRepository.getFinanceTotalsQuery(filters, defaultInstrumentId, filters.asOf), ([row]) => row),
 
             byCategory: (
                 kind: SpendingKindEnum,
-                filters: TransactionFilterInterface,
+                filters: FinanceSpendingFiltersInterface,
                 defaultInstrumentId: number,
                 language: LanguageEnum
             ) =>
                 Effect.map(
                     pickByKind(
                         kind,
-                        statisticsRepository.getExpenseByCategoryQuery(filters, defaultInstrumentId, language),
-                        statisticsRepository.getIncomeByCategoryQuery(filters, defaultInstrumentId, language)
+                        statisticsRepository.getExpenseByCategoryQuery(filters, defaultInstrumentId, language, filters.asOf),
+                        statisticsRepository.getIncomeByCategoryQuery(filters, defaultInstrumentId, language, filters.asOf)
                     ),
                     (rows): readonly SpendingGroupInterface[] => rows.map(row => toGroup(row.category, row))
                 ),
@@ -109,8 +110,8 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                     }
                 ),
 
-            largestPurchase: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Effect.map(statisticsRepository.getLargestPurchaseQuery(filters, defaultInstrumentId), rows => rows.at(0)),
+            largestPurchase: (filters: FinanceSpendingFiltersInterface, defaultInstrumentId: number) =>
+                Effect.map(statisticsRepository.getLargestPurchaseQuery(filters, defaultInstrumentId, filters.asOf), rows => rows.at(0)),
 
             findTransactions: (query: TransactionTitleSearchQueryInterface) =>
                 Effect.map(statisticsRepository.findTransactionsByTitleQuery(query), (rows): readonly SpendingTransactionInterface[] =>

@@ -103,29 +103,64 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             ELSE ROUND(${sql.raw(entryAlias)}.amount * ${buildConversionRateSql(defaultInstrumentId, sql.raw(`${accountAlias}.instrument_id`))})
         END`;
 
-        const buildRefundTotalBaseAmountSql = (defaultInstrumentId: number) =>
+        const buildConfirmedEntryValueSql = (defaultInstrumentId: number, entryAlias: string, accountAlias: string) =>
+            sql<number>`CASE
+                WHEN ${sql.raw(accountAlias)}.instrument_id = ${defaultInstrumentId} THEN ${sql.raw(entryAlias)}.amount
+                WHEN ${sql.raw(entryAlias)}.base_instrument_id = ${defaultInstrumentId}
+                     AND ${sql.raw(entryAlias)}.base_exchange_rate > 0 THEN ${sql.raw(entryAlias)}.base_amount
+            END`;
+
+        const buildRelatedValueSql = (defaultInstrumentId: number, entryAlias: string, accountAlias: string, asOf?: Date) =>
+            isDefined(asOf)
+                ? buildConfirmedEntryValueSql(defaultInstrumentId, entryAlias, accountAlias)
+                : buildCorrelatedEntryBaseValueSql(defaultInstrumentId, entryAlias, accountAlias);
+
+        const buildLedgerValueSql = (defaultInstrumentId: number, asOf?: Date) =>
+            isDefined(asOf)
+                ? roundToMinorUnitSql(buildConfirmedEntryValueSql(defaultInstrumentId, 'transaction_entries', 'accounts'))
+                : buildEntryBaseValueSql(defaultInstrumentId);
+
+        const buildRefundCutoffSql = (entryAlias: string, asOf?: Date) => {
+            if (!isDefined(asOf)) {
+                return sql.empty();
+            }
+
+            const refund = alias(TransactionEntityTable, 'posted_refund');
+
+            return sql`AND EXISTS (
+                SELECT 1 FROM transactions posted_refund
+                WHERE posted_refund.id = ${sql.raw(entryAlias)}.original_transaction_id
+                  AND ${lte(refund.operatedAt, asOf)}
+            )`;
+        };
+
+        const buildRefundTotalBaseAmountSql = (defaultInstrumentId: number, asOf?: Date) =>
             sql<number>`COALESCE((
-            SELECT SUM(${buildCorrelatedEntryBaseValueSql(defaultInstrumentId, 'refund_entry', 'refund_account')})
+            SELECT SUM(${buildRelatedValueSql(defaultInstrumentId, 'refund_entry', 'refund_account', asOf)})
             FROM transaction_entries refund_entry
             INNER JOIN accounts refund_account ON refund_account.id = refund_entry.account_id
             WHERE refund_entry.transaction_id = ${TransactionEntryEntityTable.transactionId}
               AND refund_entry.original_transaction_id IS NOT NULL
               AND refund_entry.deleted_at IS NULL
               AND refund_entry.type = ${TransactionEntryTypeEnum.DEBIT}
+              ${buildRefundCutoffSql('refund_entry', asOf)}
         ), 0)`;
 
-        const buildRefundAdjustedCreditBaseAmountSql = (defaultInstrumentId: number) => {
-            const creditValueSql = roundToMinorUnitSql(
-                buildCorrelatedEntryBaseValueSql(defaultInstrumentId, 'ledger_credit', 'ledger_account')
-            );
+        const buildRefundAdjustedCreditBaseAmountSql = (defaultInstrumentId: number, asOf?: Date) => {
+            const creditValueSql = roundToMinorUnitSql(buildRelatedValueSql(defaultInstrumentId, 'ledger_credit', 'ledger_account', asOf));
+            const refundTotal = buildRefundTotalBaseAmountSql(defaultInstrumentId, asOf);
             const precedingCreditSql = sql`COALESCE(SUM(CASE WHEN ledger_credit.id < ${TransactionEntryEntityTable.id} THEN ${creditValueSql} END), 0)`;
             const allocateNetSql = (cumulativeCreditSql: SQL) =>
                 roundToMinorUnitSql(
-                    sql`${cumulativeCreditSql} - ${buildRefundTotalBaseAmountSql(defaultInstrumentId)} * (${cumulativeCreditSql}) * 1.0 / NULLIF(SUM(${creditValueSql}), 0)`
+                    sql`${cumulativeCreditSql} - ${refundTotal} * (${cumulativeCreditSql}) * 1.0 / NULLIF(SUM(${creditValueSql}), 0)`
                 );
+            const net = sql`${allocateNetSql(sql`${precedingCreditSql} + ${buildLedgerValueSql(defaultInstrumentId, asOf)}`)} - ${allocateNetSql(precedingCreditSql)}`;
+            const allocation = isDefined(asOf)
+                ? sql`CASE WHEN SUM(${creditValueSql}) = 0 AND ${roundToMinorUnitSql(refundTotal)} = 0 THEN 0 ELSE ${net} END`
+                : net;
 
             return sql<number>`(
-            SELECT ${allocateNetSql(sql`${precedingCreditSql} + ${buildEntryBaseValueSql(defaultInstrumentId)}`)} - ${allocateNetSql(precedingCreditSql)}
+            SELECT ${allocation}
             FROM transaction_entries ledger_credit
             INNER JOIN accounts ledger_account ON ledger_account.id = ledger_credit.account_id
             WHERE ledger_credit.transaction_id = ${TransactionEntryEntityTable.transactionId}
@@ -135,12 +170,12 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
         )`;
         };
 
-        const buildRefundAwareBaseAmountSql = (defaultInstrumentId: number) =>
+        const buildRefundAwareBaseAmountSql = (defaultInstrumentId: number, asOf?: Date) =>
             sql<number>`COALESCE(SUM(CASE
             WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
                  AND ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT}
-            THEN ${buildRefundAdjustedCreditBaseAmountSql(defaultInstrumentId)}
-            ELSE ${buildEntryBaseValueSql(defaultInstrumentId)}
+            THEN ${buildRefundAdjustedCreditBaseAmountSql(defaultInstrumentId, asOf)}
+            ELSE ${buildLedgerValueSql(defaultInstrumentId, asOf)}
         END), 0)`;
 
         const buildOperatedWithinCondition = (column: SQLiteColumn, date: TransactionFilterInterface['date']) =>
@@ -158,8 +193,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                 .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id));
 
-        const buildCategoryBreakdownQuery = (db: DB, defaultInstrumentId: number, language: LanguageEnum, where: SQL | undefined) => {
-            const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
+        const buildCategoryBreakdownQuery = (db: DB, amountSql: SQL<number>, language: LanguageEnum, where: SQL | undefined) => {
             const categoryTitleSql = sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
 
             return buildBreakdownQuery(
@@ -304,27 +338,22 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             AND ${transactionFilters.buildNonDebtAccountCondition()}
         `;
 
-        const buildIncomeEntryValueSql = (defaultInstrumentId: number) =>
-            sql<number>`CASE
-            WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
-                 AND ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT}
-            THEN 0
-            WHEN ${buildVisibleNonDebtEntryCondition(TransactionEntryTypeEnum.DEBIT)}
-            THEN ${buildEntryBaseValueSql(defaultInstrumentId)}
-            ELSE 0
-        END`;
+        const incomeEntry = sql`(${buildVisibleNonDebtEntryCondition(TransactionEntryTypeEnum.DEBIT)}
+            AND ${TransactionEntityTable.consolidationType} IS NOT ${TransactionConsolidationTypeEnum.REFUND})`;
+        const refundedCredit = sql`(${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
+            AND ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT}
+            AND ${transactionFilters.buildNonDebtAccountCondition()})`;
+        const expenseEntry = sql`((${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.FEE}
+            AND ${transactionFilters.buildNonDebtAccountCondition()})
+            OR (${buildVisibleNonDebtEntryCondition(TransactionEntryTypeEnum.CREDIT)}))`;
 
-        const buildExpenseEntryValueSql = (defaultInstrumentId: number) =>
+        const buildIncomeEntryValueSql = (defaultInstrumentId: number, asOf?: Date) =>
+            sql<number>`CASE WHEN ${incomeEntry} THEN ${buildLedgerValueSql(defaultInstrumentId, asOf)} ELSE 0 END`;
+
+        const buildExpenseEntryValueSql = (defaultInstrumentId: number, asOf?: Date) =>
             sql<number>`CASE
-            WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
-                 AND ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT}
-                 AND ${transactionFilters.buildNonDebtAccountCondition()}
-            THEN ${buildRefundAdjustedCreditBaseAmountSql(defaultInstrumentId)}
-            WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.FEE}
-                 AND ${transactionFilters.buildNonDebtAccountCondition()}
-            THEN ${buildEntryBaseValueSql(defaultInstrumentId)}
-            WHEN ${buildVisibleNonDebtEntryCondition(TransactionEntryTypeEnum.CREDIT)}
-            THEN ${buildEntryBaseValueSql(defaultInstrumentId)}
+            WHEN ${refundedCredit} THEN ${buildRefundAdjustedCreditBaseAmountSql(defaultInstrumentId, asOf)}
+            WHEN ${expenseEntry} THEN ${buildLedgerValueSql(defaultInstrumentId, asOf)}
             ELSE 0
         END`;
 
@@ -383,26 +412,29 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             );
         };
 
-        const buildFinanceEntries = (db: DB, defaultInstrumentId: number, where: SQL | undefined, dimensions: SelectedFields = {}) => {
+        const buildFinanceEntryFields = (defaultInstrumentId: number, asOf?: Date) => {
             const missingRefundRate = sql<number>`CASE
-                WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
-                    AND ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT}
-                    AND ${transactionFilters.buildNonDebtAccountCondition()}
+                WHEN ${refundedCredit}
                 THEN EXISTS (
                     SELECT 1 FROM transaction_entries related
                     INNER JOIN accounts related_account ON related_account.id = related.account_id
                     WHERE related.transaction_id = ${TransactionEntryEntityTable.transactionId}
                       AND related.deleted_at IS NULL
                       AND ((related.original_transaction_id IS NULL AND related.type = ${TransactionEntryTypeEnum.CREDIT})
-                        OR (related.original_transaction_id IS NOT NULL AND related.type = ${TransactionEntryTypeEnum.DEBIT}))
-                      AND ${buildCorrelatedEntryBaseValueSql(defaultInstrumentId, 'related', 'related_account')} IS NULL
+                        OR (related.original_transaction_id IS NOT NULL AND related.type = ${TransactionEntryTypeEnum.DEBIT}
+                            ${buildRefundCutoffSql('related', asOf)}))
+                      AND ${buildRelatedValueSql(defaultInstrumentId, 'related', 'related_account', asOf)} IS NULL
                 ) ELSE 0 END`;
-            const entries = buildLedgerEntriesQuery(db, {
-                ...dimensions,
-                income: buildIncomeEntryValueSql(defaultInstrumentId).as('income'),
-                expense: buildExpenseEntryValueSql(defaultInstrumentId).as('expense'),
+
+            return {
+                income: buildIncomeEntryValueSql(defaultInstrumentId, asOf).as('income'),
+                expense: buildExpenseEntryValueSql(defaultInstrumentId, asOf).as('expense'),
                 missingRefundRate: missingRefundRate.as('missing_refund_rate')
-            })
+            };
+        };
+
+        const buildFinanceEntries = (db: DB, where: SQL | undefined, fields: SelectedFields) => {
+            const entries = buildLedgerEntriesQuery(db, fields)
                 .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                 .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
                 .where(where);
@@ -482,15 +514,21 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     });
                 }),
 
-            getFinanceTotalsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Db.query(db =>
-                    db.select(financeFields).from(buildFinanceEntries(db, defaultInstrumentId, buildStatisticsLedgerWhere(filters)))
-                ),
+            getFinanceTotalsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, asOf?: Date) =>
+                Db.query(db => {
+                    const entries = buildFinanceEntries(db, buildStatisticsLedgerWhere(filters), {
+                        ...buildFinanceEntryFields(defaultInstrumentId, asOf),
+                        active: sql`${incomeEntry} OR ${refundedCredit} OR ${expenseEntry}`.as('active')
+                    });
 
-            getLargestPurchaseQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                    return db.select({ ...financeFields, hasActivity: sql`COALESCE(MAX(active), 0)`.mapWith(Boolean) }).from(entries);
+                }),
+
+            getLargestPurchaseQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, asOf?: Date) =>
                 Db.query(db => {
                     const where = buildExpenseBreakdownWhere(filters, eq(TransactionEntityTable.type, TransactionTypeEnum.EXPENSE));
-                    const entries = buildFinanceEntries(db, defaultInstrumentId, where, {
+                    const entries = buildFinanceEntries(db, where, {
+                        ...buildFinanceEntryFields(defaultInstrumentId, asOf),
                         title: merchantTitleSql.as('merchant_title'),
                         transactionId: TransactionEntryEntityTable.transactionId,
                         operatedAt: TransactionEntityTable.operatedAt
@@ -512,7 +550,8 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 Db.query(db => {
                     const isExpense = kind === SpendingKindEnum.EXPENSE;
                     const where = isExpense ? buildExpenseBreakdownWhere(filters) : buildIncomeBreakdownWhere(filters);
-                    const entries = buildFinanceEntries(db, defaultInstrumentId, where, {
+                    const entries = buildFinanceEntries(db, where, {
+                        ...buildFinanceEntryFields(defaultInstrumentId),
                         title: merchantTitleSql.as('merchant_title'),
                         transactionId: TransactionEntryEntityTable.transactionId
                     });
@@ -539,7 +578,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
                     return db
                         .select({ month, ...financeFields })
-                        .from(buildFinanceEntries(db, defaultInstrumentId, where, { month: buildRunwayMonthSql().as('month') }))
+                        .from(buildFinanceEntries(db, where, { ...buildFinanceEntryFields(defaultInstrumentId), month: buildRunwayMonthSql().as('month') }))
                         .groupBy(month)
                         .orderBy(month);
                 }),
@@ -656,11 +695,15 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         : buildRunwayTagDriverSeriesQuery(db, defaultInstrumentId, buildRunwayWhere(filters, months, isCryptoIncluded))
                 ),
 
-            getIncomeByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum) =>
-                Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildIncomeBreakdownWhere(filters))),
+            getIncomeByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum, asOf?: Date) =>
+                Db.query(db =>
+                    buildCategoryBreakdownQuery(db, buildRefundAwareBaseAmountSql(defaultInstrumentId, asOf), language, buildIncomeBreakdownWhere(filters))
+                ),
 
-            getExpenseByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum) =>
-                Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildExpenseBreakdownWhere(filters))),
+            getExpenseByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum, asOf?: Date) =>
+                Db.query(db =>
+                    buildCategoryBreakdownQuery(db, buildRefundAwareBaseAmountSql(defaultInstrumentId, asOf), language, buildExpenseBreakdownWhere(filters))
+                ),
 
             getIncomeByTagQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => buildTagBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),

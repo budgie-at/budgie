@@ -249,7 +249,7 @@ describe('SpendingSummaryTool merchant fallback', () => {
                         byMerchant: config.byMerchant ?? (() => Effect.succeed([])),
                         byAccount: () => Effect.succeed([]),
                         byTag: () => Effect.succeed([]),
-                        checkedTotals: () => Effect.succeed({ expense: 0, income: 0, incomeComplete: true, expenseComplete: true }),
+                        checkedTotals: () => Effect.succeed({ expense: 0, income: 0, incomeComplete: true, expenseComplete: true, hasActivity: false }),
                         findTransactions: () => Effect.succeed([])
                     })
                 )

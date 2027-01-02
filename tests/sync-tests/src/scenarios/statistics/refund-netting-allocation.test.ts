@@ -106,6 +106,95 @@ describe('statistics refund netting allocation', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('uses the same refund cutoff for totals, category allocation and largest purchase', () =>
+        Effect.gen(function* () {
+            const repository = yield* StatisticsRepository;
+            const { account, first } = yield* seedSplitRefundedPurchase([60 * PRECISION, 40 * PRECISION], 60 * PRECISION);
+            const filters = { ...DEFAULT_TRANSACTION_FILTER, date: SEPTEMBER };
+            const totals = (asOf?: Date) => repository.getFinanceTotalsQuery(filters, account.instrumentId, asOf);
+            const categories = (asOf: Date) => repository.getExpenseByCategoryQuery(filters, account.instrumentId, LanguageEnum.EN, asOf);
+            const largest = (asOf: Date) => repository.getLargestPurchaseQuery(filters, account.instrumentId, asOf);
+            const [before] = yield* totals(SEPTEMBER.to);
+            const [after] = yield* totals(OCTOBER.to);
+
+            expect(before).toMatchObject({ expense: 100 * PRECISION, expenseComplete: true, hasActivity: true });
+            expect(after).toEqual((yield* totals())[0]);
+            expect(after.expense).toBe(40 * PRECISION);
+            expect((yield* categories(SEPTEMBER.to)).find(row => row.category?.id === first.id)?.amount).toBe(60 * PRECISION);
+            expect((yield* categories(OCTOBER.to)).find(row => row.category?.id === first.id)?.amount).toBe(24 * PRECISION);
+            expect((yield* largest(SEPTEMBER.to))[0]).toMatchObject({ amount: before.expense, isValued: true });
+            expect((yield* largest(OCTOBER.to))[0]).toMatchObject({ amount: after.expense, isValued: true });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('ignores a future foreign refund estimate until its posting day, then rejects the unconfirmed leg', () =>
+        Effect.gen(function* () {
+            const repository = yield* StatisticsRepository;
+            const { account } = yield* seedSplitRefundedPurchase([60 * PRECISION, 40 * PRECISION], 60 * PRECISION);
+            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ instrumentId: instrument.id });
+            const filters = { ...DEFAULT_TRANSACTION_FILTER, date: SEPTEMBER };
+
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ accountId: wallet.id, baseInstrumentId: account.instrumentId, baseExchangeRate: null })
+                .where(eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT));
+
+            const [before] = yield* repository.getFinanceTotalsQuery(filters, account.instrumentId, SEPTEMBER.to);
+            const [after] = yield* repository.getFinanceTotalsQuery(filters, account.instrumentId, OCTOBER.to);
+            const [legacy] = yield* repository.getFinanceTotalsQuery(filters, account.instrumentId);
+            const [purchase] = yield* repository.getLargestPurchaseQuery(filters, account.instrumentId, OCTOBER.to);
+
+            expect(before).toMatchObject({ expense: 100 * PRECISION, expenseComplete: true });
+            expect(after.expenseComplete).toBe(false);
+            expect(purchase.isValued).toBe(false);
+            expect(legacy).toMatchObject({ expense: 40 * PRECISION, expenseComplete: true });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('preserves activity when a posted refund fully offsets a purchase', () =>
+        Effect.gen(function* () {
+            const repository = yield* StatisticsRepository;
+            const { account } = yield* seedSplitRefundedPurchase([60 * PRECISION, 40 * PRECISION], 100 * PRECISION);
+            const [totals] = yield* repository.getFinanceTotalsQuery(
+                { ...DEFAULT_TRANSACTION_FILTER, date: SEPTEMBER },
+                account.instrumentId,
+                OCTOBER.to
+            );
+
+            expect(totals).toMatchObject({ expense: 0, income: 0, hasActivity: true, expenseComplete: true });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('distinguishes credits and refunds rounded to zero from an unallocatable posted refund', () =>
+        Effect.gen(function* () {
+            const repository = yield* StatisticsRepository;
+
+            yield* seedSplitRefundedPurchase([60 * PRECISION, 40 * PRECISION], 60 * PRECISION);
+
+            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const totals = (asOf: Date) =>
+                repository.getFinanceTotalsQuery({ ...DEFAULT_TRANSACTION_FILTER, date: SEPTEMBER }, instrument.id, asOf);
+
+            yield* testDb.update(TransactionEntryEntityTable).set({
+                amount: PRECISION / 10,
+                baseInstrumentId: instrument.id,
+                baseExchangeRate: 0.02,
+                baseAmount: PRECISION / 500
+            });
+
+            expect((yield* totals(OCTOBER.to))[0]).toMatchObject({ expense: 0, expenseComplete: true, hasActivity: true });
+
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ amount: PRECISION / 2, baseAmount: CENT })
+                .where(eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT));
+
+            expect((yield* totals(SEPTEMBER.to))[0]).toMatchObject({ expense: 0, expenseComplete: true, hasActivity: true });
+            expect((yield* totals(OCTOBER.to))[0].expenseComplete).toBe(false);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('reports only the selected category share of a refund netted against a split purchase', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
