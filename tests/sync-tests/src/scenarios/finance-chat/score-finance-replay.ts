@@ -25,6 +25,39 @@ const categoryClarification = {
     [LanguageEnum.ES]: /nombre exacto de la categoría/iu
 } satisfies Record<LanguageEnum, RegExp>;
 
+const expectedCopy = {
+    [LanguageEnum.EN]: {
+        savedMore: /You saved .* more\. Income was unchanged and spending fell by/u,
+        savedLess: /You saved .* less\. Income was unchanged and spending rose by/u,
+        net: 'Savings', projected: 'Hypothetical savings', spending: 'Category spending', actual: 'Actual savings', gain: 'Additional savings',
+        condition: 'all else unchanged', history: 'income minus spending', exclusion: 'No hypothetical cuts included.'
+    },
+    [LanguageEnum.UK]: {
+        savedMore: /Заощадження зросли на .* Доходи не змінилися, а витрати зменшилися на/u,
+        savedLess: /Заощадження зменшилися на .* Доходи не змінилися, а витрати зросли на/u,
+        net: 'Заощадження', projected: 'Гіпотетичні заощадження', spending: 'Витрати в категорії', actual: 'Фактичні заощадження', gain: 'Додаткові заощадження',
+        condition: 'решта без змін', history: 'доходи мінус витрати', exclusion: 'Без гіпотетичних скорочень витрат.'
+    },
+    [LanguageEnum.DE]: {
+        savedMore: /Ersparnisse stiegen um .* Die Einnahmen blieben gleich und die Ausgaben sanken um/u,
+        savedLess: /Ersparnisse sanken um .* Die Einnahmen blieben gleich und die Ausgaben stiegen um/u,
+        net: 'Ersparnisse', projected: 'Hypothetische Ersparnisse', spending: 'Ausgaben in der Kategorie', actual: 'Tatsächliche Ersparnisse', gain: 'Zusätzliche Ersparnisse',
+        condition: 'alles andere bleibt gleich', history: 'Einnahmen minus Ausgaben', exclusion: 'Ohne hypothetische Ausgabenkürzungen.'
+    },
+    [LanguageEnum.FR]: {
+        savedMore: /épargne a augmenté de .* Vos revenus sont restés stables et vos dépenses ont baissé de/u,
+        savedLess: /épargne a baissé de .* Vos revenus sont restés stables et vos dépenses ont augmenté de/u,
+        net: 'Épargne', projected: 'Épargne hypothétique', spending: 'Dépenses de la catégorie', actual: 'Épargne réelle', gain: 'Épargne supplémentaire',
+        condition: 'sans autre changement', history: 'revenus moins dépenses', exclusion: 'Sans réduction hypothétique des dépenses.'
+    },
+    [LanguageEnum.ES]: {
+        savedMore: /ahorro aumentó en .* Tus ingresos no cambiaron y tus gastos disminuyeron en/u,
+        savedLess: /ahorro disminuyó en .* Tus ingresos no cambiaron y tus gastos aumentaron en/u,
+        net: 'Ahorros', projected: 'Ahorro hipotético', spending: 'Gasto en la categoría', actual: 'Ahorro real', gain: 'Ahorro adicional',
+        condition: 'sin otros cambios', history: 'ingresos menos gastos', exclusion: 'Sin recortes hipotéticos de gastos.'
+    }
+} satisfies Record<LanguageEnum, Record<string, string | RegExp>>;
+
 const months = ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-15'];
 const interval = (month: number, partial: boolean) => {
     const end = months[month - 1];
@@ -40,6 +73,7 @@ export const verifyAmounts = (text: string, amounts: readonly string[]) => {
 
 export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, text: string, sources: readonly FinanceChatSourceInterface[]) => {
     const { language } = item;
+    const copy = expectedCopy[language];
     const digits = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const dates = new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long', day: 'numeric' });
     const compactDates = new Intl.DateTimeFormat(language, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -103,11 +137,15 @@ export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, te
             const difference = item.spent - item.prior;
             const amounts = ordinary
                 ? [signed(difference), money(item.spent), money(item.prior)]
-                : [signed(-difference), signed(3200 - item.spent), signed(3200 - item.prior), money(0), signed(difference)];
+                : [money(difference), money(difference), signed(3200 - item.spent), signed(3200 - item.prior)];
 
             if (ordinary) {
                 const percent = Math.round(difference / item.prior * 100);
                 deepStrictEqual(text.match(/[+-]?\d+%/gu), [`${percent > 0 ? '+' : ''}${percent}%`]);
+            } else {
+                const direction = difference > 0 ? copy.savedLess : copy.savedMore;
+                ok(direction.test(text.split('\n')[0]), text);
+                ok(text.includes(`\n${copy.net}\n`));
             }
             for (const [name, value] of item.movers) {
                 ok(text.replaceAll('−', '-').includes(`${name}${ordinary ? ' ' : ' · '}${signed(value)}`), name);
@@ -122,12 +160,17 @@ export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, te
         }
         case 'cut':
             verifySource(FinanceChatToolEnum.SPENDING_SUMMARY, [item.period], [item.name], FinanceInsightKindEnum.CUT);
-            ok(text.includes(item.name));
+            ok(text.startsWith(`${copy.projected} · ${signed(item.actual + item.gain)}\n`));
+            ok(text.includes(item.name) && text.includes(copy.condition));
+            ok(text.includes(`${copy.spending} · ${money(item.expense)}`));
+            ok(text.includes(`${copy.actual} · ${signed(item.actual)}`));
+            ok(text.includes(`${copy.gain} · ${signed(item.gain)}`));
             deepStrictEqual(text.replaceAll(/\s+%/gu, '%').match(/\d+%/gu), [`${item.percentage}%`]);
-            verifyAmounts(text, [money(item.expense), signed(item.actual), signed(item.gain), signed(item.actual + item.gain)]);
+            verifyAmounts(text, [signed(item.actual + item.gain), money(item.expense), signed(item.actual), signed(item.gain)]);
             break;
         case 'history': {
             verifySource(FinanceChatToolEnum.SPENDING_TREND, ['2026-01-01..2026-06-15'], [], FinanceInsightKindEnum.HISTORY);
+            ok(text.startsWith(`${copy.actual} (${copy.history})\n${copy.exclusion}\n`));
             const monthFormat = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' });
             const points = [1627.02, 1627.02, 1307.02, 924.02, 145.02, 1724.02].map((net, index) => {
                 const partial = index === 5;

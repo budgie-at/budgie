@@ -117,6 +117,58 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             return { from, to, label: formatFinancePeriodLabel(from, to) };
         };
 
+        const savingsSummary = (
+            { text, money }: ReturnType<typeof makeFinanceInsight>,
+            income: number,
+            expense: number,
+            hasDeficit: boolean
+        ) => {
+            const describe = (change: number, more: string, less: string, unchanged: string) => {
+                if (change === 0) {
+                    return unchanged;
+                }
+
+                return isPositiveNumber(change) ? more : less;
+            };
+            const delta = income - expense;
+            const amount = money(Math.abs(delta));
+            const earned = money(Math.abs(income));
+            const spent = money(Math.abs(expense));
+            const headline = text(
+                describe(delta, hasDeficit ? `Net savings rose by ${amount}.` : `You saved ${amount} more.`, hasDeficit ? `Net savings fell by ${amount}.` : `You saved ${amount} less.`, 'Net savings stayed the same.'),
+                describe(delta, `Заощадження зросли на ${amount}.`, `Заощадження зменшилися на ${amount}.`, 'Заощадження не змінилися.'),
+                describe(delta, `Deine Ersparnisse stiegen um ${amount}.`, `Deine Ersparnisse sanken um ${amount}.`, 'Deine Ersparnisse blieben gleich.'),
+                describe(delta, `Votre épargne a augmenté de ${amount}.`, `Votre épargne a baissé de ${amount}.`, 'Votre épargne est restée stable.'),
+                describe(delta, `Tu ahorro aumentó en ${amount}.`, `Tu ahorro disminuyó en ${amount}.`, 'Tu ahorro no cambió.')
+            );
+            if (income === 0 && expense === 0) {
+                return text(
+                    'Net savings, income and spending were unchanged.',
+                    'Заощадження, доходи й витрати не змінилися.',
+                    'Ersparnisse, Einnahmen und Ausgaben blieben gleich.',
+                    'Votre épargne, vos revenus et vos dépenses sont restés stables.',
+                    'Tu ahorro, tus ingresos y tus gastos no cambiaron.'
+                );
+            }
+
+            const earnings = text(
+                describe(income, `Income rose by ${earned}`, `Income fell by ${earned}`, 'Income was unchanged'),
+                describe(income, `Доходи зросли на ${earned}`, `Доходи зменшилися на ${earned}`, 'Доходи не змінилися'),
+                describe(income, `Die Einnahmen stiegen um ${earned}`, `Die Einnahmen sanken um ${earned}`, 'Die Einnahmen blieben gleich'),
+                describe(income, `Vos revenus ont augmenté de ${earned}`, `Vos revenus ont baissé de ${earned}`, 'Vos revenus sont restés stables'),
+                describe(income, `Tus ingresos aumentaron en ${earned}`, `Tus ingresos disminuyeron en ${earned}`, 'Tus ingresos no cambiaron')
+            );
+            const spending = text(
+                describe(expense, `spending rose by ${spent}`, `spending fell by ${spent}`, 'spending was unchanged'),
+                describe(expense, `витрати зросли на ${spent}`, `витрати зменшилися на ${spent}`, 'витрати не змінилися'),
+                describe(expense, `die Ausgaben stiegen um ${spent}`, `die Ausgaben sanken um ${spent}`, 'die Ausgaben blieben gleich'),
+                describe(expense, `vos dépenses ont augmenté de ${spent}`, `vos dépenses ont baissé de ${spent}`, 'vos dépenses sont restées stables'),
+                describe(expense, `tus gastos aumentaron en ${spent}`, `tus gastos disminuyeron en ${spent}`, 'tus gastos no cambiaron')
+            );
+
+            return `${headline} ${earnings}${text(' and ', ', а ', ' und ', ' et ', ' y ')}${spending}.`;
+        };
+
         const explainSavings = Effect.fnUntraced(function* (
             context: FinanceToolContextInterface,
             request: FinanceInsightRequestType,
@@ -170,35 +222,14 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 return insight.incomplete;
             }
 
-            const income = actual.income - prior.income;
-            const expense = actual.expense - prior.expense;
-            const delta = income - expense;
-            const changed = isPositiveNumber(delta)
-                ? text('Savings increased', 'Заощадження зросли', 'Ersparnisse gestiegen', 'Épargne en hausse', 'El ahorro aumentó')
-                : text('Savings decreased', 'Заощадження зменшилися', 'Ersparnisse gesunken', 'Épargne en baisse', 'El ahorro disminuyó');
-            const direction = delta === 0
-                ? text('Savings stayed the same', 'Заощадження не змінилися', 'Ersparnisse unverändert', 'Épargne inchangée', 'El ahorro no cambió')
-                : changed;
-            const incomeChange = text(
-                'Income change',
-                'Зміна доходів',
-                'Änderung der Einnahmen',
-                'Variation des revenus',
-                'Cambio en los ingresos'
-            );
-            const spendingChange = text(
-                'Spending change',
-                'Зміна витрат',
-                'Änderung der Ausgaben',
-                'Variation des dépenses',
-                'Cambio en los gastos'
-            );
+            const net = actual.income - actual.expense;
+            const previousNet = prior.income - prior.expense;
             const lines = [
-                `${direction} · ${signed(delta)}`,
-                `${range(current)} · ${signed(actual.income - actual.expense)}`,
-                `${range(previous)} · ${signed(prior.income - prior.expense)}`,
-                `${incomeChange} · ${signed(income)}`,
-                `${spendingChange} · ${signed(expense)}`
+                savingsSummary(insight, actual.income - prior.income, actual.expense - prior.expense, net < 0 || previousNet < 0),
+                '',
+                labels.saved,
+                `${range(current)} · ${signed(net)}`,
+                `${range(previous)} · ${signed(previousNet)}`
             ];
 
             if (differenceInCalendarDays(current.to, current.from) !== differenceInCalendarDays(previous.to, previous.from)) {
@@ -214,7 +245,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             const movers = buildMovers(currentGroups, previousGroups);
 
             if (isNotEmptyArray(movers)) {
-                lines.push(text(
+                lines.push('', text(
                     'Largest spending changes by category',
                     'Найбільші зміни витрат за категоріями',
                     'Größte Ausgabenänderungen nach Kategorie',

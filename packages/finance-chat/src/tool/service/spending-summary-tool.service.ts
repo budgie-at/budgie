@@ -294,21 +294,24 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             const actualLabel = text('Actual savings', 'Фактичні заощадження', 'Tatsächliche Ersparnisse', 'Épargne réelle', 'Ahorro real');
+            const categoryLabel = text('Category spending', 'Витрати в категорії', 'Ausgaben in der Kategorie', 'Dépenses de la catégorie', 'Gasto en la categoría');
             const additional = text('Additional savings', 'Додаткові заощадження', 'Zusätzliche Ersparnisse', 'Épargne supplémentaire', 'Ahorro adicional');
             const scenario = text(
-                `With a ${request.percent}% cut and all else unchanged`,
-                `За скорочення витрат на ${request.percent}% за інших рівних умов`,
-                `Bei ${request.percent} % weniger Ausgaben und sonst gleichen Bedingungen`,
-                `Avec une réduction de ${request.percent} % et toutes choses égales par ailleurs`,
-                `Con una reducción del ${request.percent} % y sin otros cambios`
+                `${request.percent}% less spending on ${title}, all else unchanged.`,
+                `Витрати на «${title}» менші на ${request.percent}%, решта без змін.`,
+                `${request.percent} % weniger für „${title}“, alles andere bleibt gleich.`,
+                `${request.percent} % de dépenses en moins pour « ${title} », sans autre changement.`,
+                `${request.percent} % menos de gasto en «${title}», sin otros cambios.`
             );
-            const projected = text('Hypothetical savings', 'Гіпотетичні заощадження', 'Mögliche Ersparnisse', 'Épargne hypothétique', 'Ahorro hipotético');
+            const projected = text('Hypothetical savings', 'Гіпотетичні заощадження', 'Hypothetische Ersparnisse', 'Épargne hypothétique', 'Ahorro hipotético');
             const lines = [
-                `${heading} · ${insight.money(selected.expense)}`,
-                `${actualLabel} · ${signed(net)}`,
+                `${projected} · ${signed(hypothetical)}`,
                 scenario,
-                `${additional} · ${signed(reduction)}`,
-                `${projected} · ${signed(hypothetical)}`
+                '',
+                insight.range(date),
+                `${categoryLabel} · ${insight.money(selected.expense)}`,
+                `${actualLabel} · ${signed(net)}`,
+                `${additional} · ${signed(reduction)}`
             ];
 
             return { ...insight.answer(lines.join('\n'), [date]), resolvedNames: [title] };

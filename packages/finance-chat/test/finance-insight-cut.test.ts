@@ -122,7 +122,11 @@ describe('Category spending cut', () => {
 
             expect(half.insightText).toContain('Actual savings · -€0.01');
             expect(half.insightText).toContain('Additional savings · +€0.02');
-            expect(half.insightText).toContain('Hypothetical savings · +€0.01');
+            expect(half.insightText?.split('\n').slice(0, 2)).toEqual([
+                'Hypothetical savings · +€0.01',
+                '50% less spending on Restaurants, all else unchanged.'
+            ]);
+            expect(half.insightText).toContain('Category spending · €0.03');
             expect((yield* cut(10_000, 1)).insightText).toContain('Additional savings · €0.00');
             expect((yield* cut(9_000_000_000_010_000, 100)).insightText).toContain('Hypothetical savings · +€9,000,000,000.00');
         })
